@@ -194,7 +194,7 @@ function evaluate(t, payload) {
     return { ratio: o.score, feedback: [o.feedback, t.explain].filter(Boolean).join(' '), effects: o.effects || {}, solution: [t.options.reduce((a, b) => b.score > a.score ? b : a).text] };
   }
   if (t.type === 'interview') {
-    const picked = [...new Set((payload.choice || []).map(Number))].filter(n => n >= 0 && n < t.options.length);
+    const picked = [...new Set([].concat(payload.choice ?? []).map(Number))].filter(n => n >= 0 && n < t.options.length);
     if (picked.length !== t.pick) throw new Error(`Bitte genau ${t.pick} Fragen auswählen.`);
     const best = t.options.map(o => o.score).sort((a, b) => b - a).slice(0, t.pick).reduce((a, b) => a + b, 0);
     const got = picked.reduce((n, i) => n + t.options[i].score, 0);
@@ -203,14 +203,14 @@ function evaluate(t, payload) {
   }
   if (t.type === 'order') {
     // payload.order = Indizes in der angezeigten (gemischten) Reihenfolge → in Original-Indizes umrechnen
-    const ord = (payload.order || []).map(Number);
+    const ord = [].concat(payload.order ?? []).map(Number);
     if (ord.length !== t.steps.length || new Set(ord).size !== t.steps.length) throw new Error('Bitte alle Schritte in eine Reihenfolge bringen.');
     const orig = ord.map(i => t.shuffled[i]);
     const right = orig.filter((o, pos) => o === pos).length;
     return { ratio: right / t.steps.length, feedback: t.explain || '', solution: t.steps.map((s, i) => `${i + 1}. ${s}`) };
   }
   if (t.type === 'match') {
-    const ans = payload.answers || [];
+    const ans = Array.isArray(payload.answers) ? payload.answers : [];
     let right = 0;
     t.items.forEach((it, i) => { if (ans[i] === it.answer) right++; });
     return { ratio: right / t.items.length, feedback: t.explain || '', solution: t.items.map(it => `${it.text} → ${it.answer}`) };
@@ -245,7 +245,7 @@ function evaluate(t, payload) {
       solution: [] };
   }
   if (t.type === 'gantt') {
-    const starts = payload.starts || {};
+    const starts = payload.starts && typeof payload.starts === 'object' ? payload.starts : {};
     const acts = t.activities;
     let depOk = 0, depAll = 0; const end = {};
     for (const a of acts) {
@@ -344,6 +344,25 @@ function ranking(classId) {
   return { episodes: eps, total, training };
 }
 
+// ---------- Freigabe der Episoden je Klasse ----------
+// cls.release = { eps: ['ep1', …] freigegebene Episoden, seq: true = nur nacheinander }
+function releaseOf(cls) {
+  const r = (cls && cls.release) || {};
+  return { eps: Array.isArray(r.eps) ? r.eps : EPISODES.filter(e => e.ready).map(e => e.id), seq: r.seq !== false };
+}
+function accessOf(team, cls, ep) {
+  if (!ep.ready) return { ok: false, reason: 'Kommt bald' };
+  const started = team && team.progress[ep.id] && Object.keys(team.progress[ep.id].answers).length;
+  if (started) return { ok: true };                        // begonnene Episoden bleiben immer offen
+  const r = releaseOf(cls);
+  if (!r.eps.includes(ep.id)) return { ok: false, reason: 'Noch nicht freigegeben' };
+  if (r.seq && team) {
+    const prev = EPISODES.filter(e => e.ready && e.nr < ep.nr).pop();
+    if (prev && !(team.progress[prev.id] && team.progress[prev.id].done)) return { ok: false, reason: `Erst Episode ${prev.nr} abschließen` };
+  }
+  return { ok: true };
+}
+
 // ---------- Endlosmodus ----------
 const doneEpisodes = team => EPISODES.filter(e => e.ready && team.progress[e.id] && team.progress[e.id].done).map(e => e.id);
 const trainingOf = team => (team.training = team.training || { points: 0, count: 0, correct: 0, current: null, history: [] });
@@ -402,7 +421,8 @@ function classInfo(c) {
   const owner = db.teachers.find(t => t.id === c.ownerId);
   return { id: c.id, name: c.name, year: c.year, code: c.code, owner: owner ? owner.name : '?', ownerId: c.ownerId, teacherIds: c.teacherIds || [],
     teachers: (c.teacherIds || []).map(tid => (db.teachers.find(t => t.id === tid) || {}).name).filter(Boolean),
-    users: db.users.filter(u => u.classId === c.id).length, teams: db.teams.filter(t => t.classId === c.id).length };
+    users: db.users.filter(u => u.classId === c.id).length, teams: db.teams.filter(t => t.classId === c.id).length, release: releaseOf(c),
+    episodes: EPISODES.filter(e => e.ready).map(e => ({ id: e.id, nr: e.nr, title: e.title, kapitel: e.kapitel })) };
 }
 function teamDetail(tm) {
   return {
@@ -536,6 +556,12 @@ async function teacherApi(req, res, p, m) {
     if (db.classes.some(c => c.id !== cls.id && norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es schon.' });
     cls.name = name; cls.year = year; save(); return send(res, 200, classInfo(cls));
   }
+  if (sub === 'release' && m === 'POST') {
+    const b = await readBody(req);
+    const ready = EPISODES.filter(e => e.ready).map(e => e.id);
+    cls.release = { eps: (Array.isArray(b.eps) ? b.eps : []).filter(x => ready.includes(x)), seq: b.seq !== false };
+    save(); return send(res, 200, classInfo(cls));
+  }
   if (sub === 'newcode' && m === 'POST') { cls.code = code(); save(); return send(res, 200, classInfo(cls)); }
   if (sub === 'delete' && m === 'POST') {
     if (!canManage(cls)) return send(res, 403, { error: 'Keine Berechtigung.' });
@@ -635,7 +661,7 @@ async function api(req, res, url) {
   const cls = db.classes.find(c => c.id === user.classId);
   let team = teamOf(user);
 
-  if (p === '/me') return send(res, 200, { user: { name: userName(user), first: user.first, class: cls ? `${cls.name} (${cls.year})` : '' }, team: team ? teamView(team) : null, episodes: EPISODES.map(e => ({ id: e.id, nr: e.nr, title: e.title, kapitel: e.kapitel, teaser: e.teaser, ready: e.ready })) });
+  if (p === '/me') return send(res, 200, { user: { name: userName(user), first: user.first, class: cls ? `${cls.name} (${cls.year})` : '' }, team: team ? teamView(team) : null, episodes: EPISODES.map(e => { const a = accessOf(team, cls, e); return { id: e.id, nr: e.nr, title: e.title, kapitel: e.kapitel, teaser: e.teaser, ready: e.ready, open: a.ok, lock: a.reason }; }) });
   if (p === '/team/create' && m === 'POST') {
     if (team) return send(res, 400, { error: 'Du bist schon in einem Team.' });
     const b = await readBody(req);
@@ -675,6 +701,7 @@ async function api(req, res, url) {
   let mm = p.match(/^\/episode\/(\w+)$/);
   if (mm && m === 'GET') {
     const ep = episodeOf(mm[1]); if (!ep || !ep.ready) return send(res, 404, { error: 'Episode noch nicht verfügbar.' });
+    { const a = accessOf(team, cls, ep); if (!a.ok) return send(res, 403, { error: a.reason + '.' }); }
     const pr = team.progress[ep.id] || { answers: {} };
     const tasks = ep.tasks.map(t => {
       const tt = taskFor(team, ep, t); const a = pr.answers[t.id];
@@ -691,6 +718,7 @@ async function api(req, res, url) {
   mm = p.match(/^\/episode\/(\w+)\/answer\/(\w+)$/);
   if (mm && m === 'POST') {
     const ep = episodeOf(mm[1]); if (!ep || !ep.ready) return send(res, 404, { error: 'Episode nicht gefunden.' });
+    { const a = accessOf(team, cls, ep); if (!a.ok) return send(res, 403, { error: a.reason + '.' }); }
     const base = ep.tasks.find(t => t.id === mm[2]); if (!base) return send(res, 404, { error: 'Aufgabe nicht gefunden.' });
     team.progress[ep.id] = team.progress[ep.id] || { answers: {}, done: false };
     const pr = team.progress[ep.id];

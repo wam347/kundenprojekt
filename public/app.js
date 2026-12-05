@@ -164,10 +164,10 @@ function renderHome() {
     <p class="mute">Jede abgeschlossene Episode baut eine neue Filiale für Mario.</p>
     <h2>Episoden</h2>
     ${state.me.episodes.map((e, i) => { const s = t.episodes[i]; return `
-      <div class="box ep ${s.done ? 'done' : ''} ${e.ready ? '' : 'locked'}" ${e.ready ? `data-ep="${e.id}" style="cursor:pointer"` : ''}>
+      <div class="box ep ${s.done ? 'done' : ''} ${e.open ? '' : 'locked'}" ${e.open ? `data-ep="${e.id}" style="cursor:pointer"` : ''}>
         <div class="nr">${s.done ? '✓' : e.nr}</div>
         <div class="grow"><div class="t">${esc(e.title)}</div><div class="mute">Kap. ${esc(e.kapitel)} · ${esc(e.teaser)}</div>
-        ${e.ready ? `<div class="mute">${s.answered} Aufgaben bearbeitet · ${String(s.score.points).replace('.', ',')} / ${s.score.max} Punkte${s.score.pending ? ` (+${s.score.pending} in Begutachtung)` : ''}</div>` : '<div class="mute">🔒 Kommt bald</div>'}</div>
+        ${e.open ? `<div class="mute">${s.answered} Aufgaben bearbeitet · ${String(s.score.points).replace('.', ',')} / ${s.score.max} Punkte${s.score.pending ? ` (+${s.score.pending} in Begutachtung)` : ''}</div>` : `<div class="mute">🔒 ${esc(e.lock || 'gesperrt')}</div>`}</div>
       </div>`; }).join('')}
     ${t.doneCount ? `<div class="box endless"><h2>♾️ Endlosmodus</h2><p>Neue Kunden haben von euch gehört! Zusatzaufträge mit immer neuen Zahlen und Wiederholungen aus ${t.doneCount === 6 ? 'allen Episoden' : 'euren abgeschlossenen Episoden'}.</p>
       <p class="mute">${t.training.count} Aufträge erledigt · ${String(t.training.points).replace('.', ',')} Trainingspunkte · ${t.training.correct} fehlerfrei</p><button class="btn alt" id="tr">Zusatzauftrag holen</button></div>` : ''}

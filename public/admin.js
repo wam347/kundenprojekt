@@ -65,7 +65,7 @@ async function renderClasses() {
     <h2>Meine Klassen</h2>
     ${list.length ? list.map(c => `<div class="box"><div class="row"><div class="grow"><h2>${esc(c.name)} <span class="mute">${esc(c.year)}</span></h2>
       <div>Klassencode: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></div>
-      <div class="mute">${c.users} Schüler · ${c.teams} Firmen · angelegt von ${esc(c.owner)}${c.teachers.length ? ' · berechtigt: ' + esc(c.teachers.join(', ')) : ''}</div></div>
+      <div class="mute">${c.users} Schüler · ${c.teams} Firmen · Freigabe: ${c.release.eps.length ? 'Ep. ' + c.episodes.filter(e => c.release.eps.includes(e.id)).map(e => e.nr).join(', ') + (c.release.seq ? ' (nacheinander)' : ' (beliebig)') : 'keine'} · angelegt von ${esc(c.owner)}${c.teachers.length ? ' · berechtigt: ' + esc(c.teachers.join(', ')) : ''}</div></div>
       <button class="btn alt" data-c="${c.id}">Auswertung öffnen</button></div></div>`).join('') : '<p class="mute">Noch keine Klassen.</p>'}`;
   bindHeader();
   $('#ad').onclick = async () => { try { await api('/classes', { name: $('#cn').value, year: $('#cy').value }); render(); } catch (e) { err($('#m'), e); } };
@@ -136,7 +136,12 @@ async function renderClass() {
   }
   if (st.tab === 'settings') {
     const all = await api('/teachers');
-    body = `<div class="box"><h2>Klassencode</h2><p>Aktuell: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></p><button class="btn ghost" id="nc">Neuen Code erzeugen</button><p class="mute">Der alte Code funktioniert danach nicht mehr für neue Registrierungen. Bestehende Konten bleiben.</p></div>
+    const rel = c.release;
+    body = `<div class="box"><h2>Freigabe der Episoden</h2><p class="mute">Nur angehakte Episoden können die Firmen dieser Klasse öffnen. Bereits begonnene Episoden bleiben immer offen.</p>
+      ${c.episodes.map(e => `<label class="check"><input type="checkbox" data-rel="${e.id}" ${rel.eps.includes(e.id) ? 'checked' : ''}><span>Episode ${e.nr}: ${esc(e.title)} <span class="mute">(Kap. ${esc(e.kapitel)})</span></span></label>`).join('')}
+      <label class="check" style="margin-top:8px"><input type="checkbox" id="relSeq" ${rel.seq ? 'checked' : ''}><span><b>Reihenfolge einhalten</b> – eine Episode öffnet sich erst, wenn die vorherige abgeschlossen ist</span></label>
+      <div class="row"><button class="btn" id="svRel">Speichern</button><button class="btn small ghost" id="relAllSeq">Alle frei – nacheinander</button><button class="btn small ghost" id="relAllFree">Alle frei – ohne Reihenfolge</button><button class="btn small ghost" id="relNone">Alle sperren</button></div></div>
+      <div class="box"><h2>Klassencode</h2><p>Aktuell: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></p><button class="btn ghost" id="nc">Neuen Code erzeugen</button><p class="mute">Der alte Code funktioniert danach nicht mehr für neue Registrierungen. Bestehende Konten bleiben.</p></div>
       <div class="box"><h2>Berechtigte Lehrkräfte</h2><p class="mute">Angelegt von ${esc(c.owner)}. Berechtigte sehen die Auswertung und können Schüler und Firmen verwalten.</p>
       ${all.filter(t => t.id !== c.ownerId).map(t => `<label class="check"><input type="checkbox" data-tid="${t.id}" ${c.teacherIds.includes(t.id) ? 'checked' : ''} ${canManage ? '' : 'disabled'}><span>${esc(t.name)}</span></label>`).join('') || '<p class="mute">Keine weiteren Lehrkräfte angelegt.</p>'}
       ${canManage ? '<button class="btn" id="svT">Speichern</button>' : ''}</div>
@@ -156,6 +161,11 @@ async function renderClass() {
   app.querySelectorAll('[data-upw]').forEach(b => b.onclick = () => act(async () => { const pw = prompt('Neues Passwort für den Schüler (ab 4 Zeichen):'); if (pw) { await api(`${P}/user/${b.dataset.upw}/password`, { password: pw }); alert('Passwort gesetzt.'); } }));
   app.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => act(async () => { if (confirm('Schüler aus seiner Firma entfernen?')) { await api(`${P}/user/${b.dataset.kick}/kick`, {}); render(); } }));
   app.querySelectorAll('[data-udel]').forEach(b => b.onclick = () => act(async () => { if (confirm('Schülerkonto endgültig löschen?')) { await api(`${P}/user/${b.dataset.udel}/delete`, {}); render(); } }));
+  const saveRel = async (eps, seq) => act(async () => { await api(`${P}/release`, { eps, seq }); render(); alert('Freigabe gespeichert.'); });
+  if ($('#svRel')) $('#svRel').onclick = () => saveRel([...app.querySelectorAll('[data-rel]:checked')].map(x => x.dataset.rel), $('#relSeq').checked);
+  if ($('#relAllSeq')) $('#relAllSeq').onclick = () => saveRel(c.episodes.map(e => e.id), true);
+  if ($('#relAllFree')) $('#relAllFree').onclick = () => saveRel(c.episodes.map(e => e.id), false);
+  if ($('#relNone')) $('#relNone').onclick = () => saveRel([], true);
   if ($('#nc')) $('#nc').onclick = () => act(async () => { if (confirm('Neuen Klassencode erzeugen?')) { await api(`${P}/newcode`, {}); render(); } });
   if ($('#svT')) $('#svT').onclick = () => act(async () => { await api(`${P}/teachers`, { teacherIds: [...app.querySelectorAll('[data-tid]:checked')].map(x => x.dataset.tid) }); render(); alert('Gespeichert.'); });
   if ($('#svR')) $('#svR').onclick = () => act(async () => { await api(`${P}/rename`, { name: $('#rn').value, year: $('#ry').value }); render(); });
