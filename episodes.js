@@ -2,6 +2,27 @@
 'use strict';
 
 const MARIO = 'Mario';
+const CHEFIN = 'Chefin eurer Firma';
+
+// ===================================================================
+// Episode 1 – Kapitel 2.5
+// ===================================================================
+const GANTT_ACTS = [
+  { id: 'A', name: 'Anforderungsgespräch', dur: 2, pred: [] },
+  { id: 'B', name: 'Pflichtenheft erstellen', dur: 3, pred: ['A'] },
+  { id: 'C', name: 'Hardware bestellen', dur: 2, pred: ['B'] },
+  { id: 'D', name: 'Lieferzeit Hardware', dur: 5, pred: ['C'] },
+  { id: 'E', name: 'Netzwerk verkabeln', dur: 3, pred: ['B'] },
+  { id: 'F', name: 'Geräte installieren', dur: 3, pred: ['D', 'E'] },
+  { id: 'G', name: 'Personal schulen', dur: 1, pred: ['F'] },
+  { id: 'H', name: 'Abnahme und Übergabe', dur: 1, pred: ['G'] }
+];
+const GANTT_RULES = [
+  'Ein Vorgang darf erst beginnen, wenn ALLE seine Vorgänger vollständig fertig sind (Ende-Anfang-Beziehung).',
+  'Vorgänge, die nicht voneinander abhängen, dürfen gleichzeitig (parallel) laufen – eure Firma hat genug Mitarbeiter.',
+  'Tag 0 ist der erste Projekttag. Ein Vorgang mit Start Tag 2 und Dauer 3 belegt die Tage 2, 3 und 4 – sein Nachfolger kann ab Tag 5 starten.',
+  'Die Eröffnung ist an Tag 17. Der letzte Arbeitstag ist also Tag 16 (rote Linie).'
+];
 
 const ep1 = {
   id: 'ep1', nr: 1, kapitel: '2.5', ready: true, revenue: 2000,
@@ -52,7 +73,7 @@ const ep1 = {
       hint: 'NPS = Anteil Promotoren in % − Anteil Kritiker in %',
       generate(seed) {
         const n = 50; const p = 20 + (seed % 16); const d = 2 + ((seed >>> 4) % 9); const pas = n - p - d;
-        const pc = x => Math.round(x / n * 1000) / 10; // Prozent mit einer Nachkommastelle
+        const pc = x => Math.round(x / n * 1000) / 10;
         const nps = Math.round((pc(p) - pc(d)) * 10) / 10;
         const de = x => String(x).replace('.', ',');
         return {
@@ -65,7 +86,7 @@ const ep1 = {
     {
       id: 'massnahmen', type: 'mc', multi: true, points: 4, lexikon: 'kundenzufriedenheit',
       title: 'Zufriedenheit im Leistungsprozess',
-      scene: [{ who: 'Chefin eurer Firma', text: 'Wenn wir Mario gewinnen, soll er Stammkunde werden. Was machen wir dafür im Projekt?' }],
+      scene: [{ who: CHEFIN, text: 'Wenn wir Mario gewinnen, soll er Stammkunde werden. Was machen wir dafür im Projekt?' }],
       question: 'Welche Maßnahmen erhöhen die Kundenzufriedenheit während des Leistungsprozesses? (Mehrere Antworten)',
       options: [
         { text: 'Vereinbarte Termine einhalten und Verzögerungen früh melden', correct: true },
@@ -79,7 +100,7 @@ const ep1 = {
     {
       id: 'marketingmix', type: 'match', points: 6, lexikon: 'marketingmix',
       title: 'Werbung für eure IT-Firma',
-      scene: [{ who: 'Chefin eurer Firma', text: 'Die anderen IT-Firmen machen Werbung in ganz Memmingen. Wir brauchen auch einen Marketing-Mix!' }],
+      scene: [{ who: CHEFIN, text: 'Die anderen IT-Firmen machen Werbung in ganz Memmingen. Wir brauchen auch einen Marketing-Mix!' }],
       question: 'Ordnet jede Maßnahme dem passenden Bereich des Marketing-Mix (4 P) zu.',
       categories: ['Produktpolitik', 'Preispolitik', 'Kommunikationspolitik', 'Distributionspolitik'],
       items: [
@@ -95,7 +116,7 @@ const ep1 = {
     {
       id: 'aida', type: 'match', points: 4, lexikon: 'aida',
       title: 'Ein Werbebrief nach AIDA',
-      scene: [{ who: 'Chefin eurer Firma', text: 'Unser Praktikant hat Sätze für einen Werbebrief geschrieben. Welcher gehört wohin?' }],
+      scene: [{ who: CHEFIN, text: 'Unser Praktikant hat Sätze für einen Werbebrief geschrieben. Welcher gehört wohin?' }],
       question: 'Ordnet die Sätze den Stufen des AIDA-Modells zu.',
       categories: ['Attention', 'Interest', 'Desire', 'Action'],
       items: [
@@ -124,7 +145,7 @@ const ep1 = {
     {
       id: 'projekt', type: 'mc', multi: true, points: 4, lexikon: 'projekt',
       title: 'Ist das ein Projekt?',
-      scene: [{ who: 'Chefin eurer Firma', text: 'Die Filiale wird ein richtiges Projekt. Aber was macht ein Projekt eigentlich aus?' }],
+      scene: [{ who: CHEFIN, text: 'Die Filiale wird ein richtiges Projekt. Aber was macht ein Projekt eigentlich aus?' }],
       question: 'Welche Merkmale kennzeichnen ein Projekt? (Mehrere Antworten)',
       options: [
         { text: 'Einmaligkeit des Vorhabens', correct: true },
@@ -166,33 +187,240 @@ const ep1 = {
     {
       id: 'gantt', type: 'gantt', points: 10, lexikon: 'gantt', deadline: 17,
       title: 'Der Projektplan',
-      scene: [{ who: MARIO, text: 'Die Eröffnung ist am Tag 17 nach Auftrag. Zeigt mir, wie ihr das schafft!' }],
-      question: 'Plant die Vorgänge im Gantt-Diagramm: Setzt jeden Balken auf seinen Starttag. Ein Vorgang darf erst beginnen, wenn alle Vorgänger fertig sind. Schafft ihr Tag 17?',
-      activities: [
-        { id: 'A', name: 'Anforderungsgespräch', dur: 2, pred: [] },
-        { id: 'B', name: 'Pflichtenheft erstellen', dur: 3, pred: ['A'] },
-        { id: 'C', name: 'Hardware bestellen', dur: 2, pred: ['B'] },
-        { id: 'D', name: 'Lieferzeit Hardware', dur: 5, pred: ['C'] },
-        { id: 'E', name: 'Netzwerk verkabeln', dur: 3, pred: ['B'] },
-        { id: 'F', name: 'Geräte installieren', dur: 3, pred: ['D', 'E'] },
-        { id: 'G', name: 'Personal schulen', dur: 1, pred: ['F'] },
-        { id: 'H', name: 'Abnahme und Übergabe', dur: 1, pred: ['G'] }
-      ],
-      solution: ['A: Tag 0–2', 'B: Tag 2–5', 'C: Tag 5–7', 'D: Tag 7–12', 'E: Tag 5–8 (4 Tage Puffer)', 'F: Tag 12–15', 'G: Tag 15–16', 'H: Tag 16–17'],
-      explain: 'Der kritische Pfad A–B–C–D–F–G–H hat keinen Puffer.'
+      scene: [{ who: MARIO, text: 'Die Eröffnung ist an Tag 17 nach Auftrag. Zeigt mir, wie ihr das schafft!' }],
+      question: 'Plant alle Vorgänge aus der Vorgangsliste im Gantt-Diagramm. Wählt für jeden Vorgang den Starttag so, dass alle Abhängigkeiten eingehalten werden und das Projekt rechtzeitig fertig ist.',
+      activities: GANTT_ACTS,
+      rules: GANTT_RULES,
+      solution: ['A: Tag 0–1', 'B: Tag 2–4', 'C: Tag 5–6', 'D: Tag 7–11', 'E: Tag 5–7 (parallel zu C und D, 4 Tage Puffer)', 'F: Tag 12–14', 'G: Tag 15', 'H: Tag 16'],
+      explain: 'C und E hängen beide nur von B ab und laufen deshalb parallel. F braucht D UND E. Der kritische Pfad A–B–C–D–F–G–H hat keinen Puffer.'
     },
     {
       id: 'kritisch', type: 'mc', multi: true, points: 4, lexikon: 'gantt',
       title: 'Der kritische Pfad',
-      scene: [{ who: 'Chefin eurer Firma', text: 'Bei welchen Vorgängen dürfen wir uns keinen einzigen Tag Verspätung leisten?' }],
-      question: 'Welche Vorgänge liegen auf dem kritischen Pfad? (A Anforderungsgespräch, B Pflichtenheft, C Bestellen, D Lieferzeit, E Verkabeln, F Installieren, G Schulen, H Abnahme)',
+      scene: [{ who: CHEFIN, text: 'Bei welchen Vorgängen dürfen wir uns keinen einzigen Tag Verspätung leisten?' }],
+      question: 'Welche Vorgänge der Vorgangsliste liegen auf dem kritischen Pfad? Kreuzt jeden kritischen Vorgang einzeln an.',
+      activities: GANTT_ACTS,
+      rules: ['Der kritische Pfad ist die längste Kette von Vorgängen vom Projektstart bis zum Projektende.', 'Ein Vorgang ist kritisch, wenn er keinen Puffer hat: Jede Verspätung verschiebt das Projektende.', 'Tipp: Rechnet für jeden Vorgang den frühesten Start (FAZ) aus. Wo zwei Vorgänger zusammenlaufen, bestimmt der spätere das Weiterarbeiten.'],
+      options: GANTT_ACTS.map(a => ({ text: `${a.id} – ${a.name}`, correct: a.id !== 'E', feedback: a.id === 'E' ? 'E ist nicht kritisch: E endet nach Tag 7, F kann aber wegen D erst an Tag 12 beginnen – 4 Tage Puffer.' : undefined })),
+      explain: 'Kritischer Pfad: A → B → C → D → F → G → H (2 + 3 + 2 + 5 + 3 + 1 + 1 = 17 Tage). E (3 Tage) läuft parallel zu C + D (7 Tage) und hat 4 Tage Puffer.'
+    }
+  ]
+};
+
+// ===================================================================
+// Episode 2 – Kapitel 2.6
+// ===================================================================
+const LUIGI = 'Luigi';
+const AYLIN = 'Aylin';
+
+const ep2 = {
+  id: 'ep2', nr: 2, kapitel: '2.6', ready: true, revenue: 2500,
+  title: 'Was braucht Mario wirklich?',
+  teaser: 'Interviews mit Mario, Koch und Fahrerin – Anforderungen ermitteln, formulieren und Systemvoraussetzungen prüfen.',
+  intro: [
+    { who: 'Erzähler', text: 'Mario hat eure Bewerbung gelesen. Bevor ihr ein Angebot machen dürft, sollt ihr herausfinden, was die neue Filiale wirklich braucht.' },
+    { who: MARIO, text: 'Kommt Samstag vorbei. Luigi, mein Koch, und Aylin, meine Fahrerin, sind auch da. Aber stellt gute Fragen – wir haben viel zu tun!' },
+    { who: LUIGI, text: 'Ciao! Wenn ihr in meine Küche kommt: nichts anfassen, was heiß ist!' }
+  ],
+  outro: [
+    { who: MARIO, text: 'Ihr habt verstanden, wie wir arbeiten. Das hat noch keine Firma so gründlich gemacht!' },
+    { who: AYLIN, text: 'Und wenn mein Tablet wirklich die ganze Schicht durchhält, lade ich euch auf eine Pizza ein.' },
+    { who: 'Erzähler', text: 'Die zweite Baustelle auf eurer Stadtkarte wird zur Filiale.' }
+  ],
+  tasks: [
+    {
+      id: 'interview', type: 'interview', pick: 4, points: 8, lexikon: 'ermittlung',
+      title: 'Das Interview',
+      scene: [{ who: MARIO, text: 'Ihr habt zehn Minuten. Danach muss ich Teig machen. Vier Fragen, dann ist Schluss!' }],
+      question: 'Wählt genau 4 Fragen aus, die ihr Mario, Luigi und Aylin stellt. Gute Fragen liefern Informationen, die ihr für die Anforderungen braucht.',
       options: [
-        { text: 'A und B', correct: true },
-        { text: 'C und D', correct: true },
-        { text: 'E', feedback: 'E (Verkabeln) hat 4 Tage Puffer: Es ist nach Tag 8 fertig, F kann aber erst ab Tag 12 starten.' },
-        { text: 'F, G und H', correct: true }
+        { who: MARIO, text: 'Wie läuft eine Bestellung heute ab – vom Anruf bis zur Lieferung?', score: 3, reply: 'Der Kunde ruft an, ich schreibe auf einen Zettel, der Zettel geht zu Luigi, Aylin holt die Pizza und fährt. Samstags sind es 180 Bestellungen, da geht schon mal ein Zettel verloren.' },
+        { who: MARIO, text: 'Wollen Sie ein iPad oder ein Samsung-Tablet?', score: 0, reply: 'Äh … keine Ahnung. Ist das wichtig? Ihr seid doch die Experten.' },
+        { who: MARIO, text: 'Wie viel Geld haben Sie für die Technik eingeplant?', score: 2, reply: 'Für die ganze Technik der neuen Filiale etwa 12.000 Euro.' },
+        { who: MARIO, text: 'Welche Daten müssen Sie wie lange aufbewahren?', score: 2, reply: 'Mein Steuerberater sagt: alle Kassendaten zehn Jahre, und man darf sie nicht nachträglich ändern.' },
+        { who: LUIGI, text: 'Was stört Sie bei der Arbeit in der Küche am meisten?', score: 3, reply: 'Die Zettel! Fettige Finger, Mehl überall, und ich kann die Schrift kaum lesen. Ein Bildschirm muss abwischbar sein und ich muss ihn aus zwei Metern lesen können.' },
+        { who: LUIGI, text: 'Können Sie mit Computern umgehen?', score: 1, reply: 'Ein bisschen. Aber es muss einfach sein. Große Knöpfe.' },
+        { who: AYLIN, text: 'Welche Informationen brauchen Sie unterwegs bei einer Lieferung?', score: 3, reply: 'Adresse, Telefonnummer und ob schon bezahlt ist. Und ein Navi. Mein Handy-Akku ist nach vier Stunden leer, meine Schicht dauert aber sechs.' },
+        { who: AYLIN, text: 'Fahren Sie gerne Auto?', score: 0, reply: 'Ja … warum fragt ihr das?' }
       ],
-      explain: 'Kritischer Pfad = längste Kette abhängiger Vorgänge ohne Puffer. Jede Verzögerung dort verschiebt das Projektende.'
+      explain: 'Gute Interviewfragen sind offen (W-Fragen), beziehen sich auf Abläufe und Probleme und richten sich an alle Beteiligten (Stakeholder). Fragen nach einer fertigen Lösung („iPad oder Samsung?“) überfordern den Kunden – die Lösung ist eure Aufgabe.'
+    },
+    {
+      id: 'prozess', type: 'order', points: 6, lexikon: 'anforderungsanalyse',
+      title: 'Der Weg zum Lastenheft',
+      scene: [{ who: CHEFIN, text: 'Damit wir nichts vergessen, gehen wir bei jeder Anforderungsanalyse gleich vor. Bringt die Schritte in die richtige Reihenfolge!' }],
+      question: 'Sortiert die Schritte der Anforderungsanalyse. Tippt die Pfeile, um einen Schritt nach oben oder unten zu schieben.',
+      steps: [
+        'Stakeholder ermitteln (Wer ist betroffen? Mario, Luigi, Aylin, Steuerberater …)',
+        'Ist-Zustand erheben und analysieren (Wie läuft es heute? Wo sind Probleme?)',
+        'Soll-Anforderungen ermitteln (Interviews, Beobachtung, Workshop)',
+        'Anforderungen formulieren und dokumentieren (funktional / nicht funktional)',
+        'Anforderungen priorisieren und mit dem Kunden abstimmen (validieren)',
+        'Anforderungen verwalten: Änderungswünsche prüfen und nachführen'
+      ],
+      explain: 'Erst wird geklärt, WER betroffen ist und WIE es heute läuft (Ist). Daraus ergeben sich die Anforderungen (Soll). Sie werden dokumentiert, priorisiert und vom Kunden bestätigt. Danach müssen Änderungen kontrolliert verwaltet werden.'
+    },
+    {
+      id: 'techniken', type: 'match', points: 5, lexikon: 'ermittlung',
+      title: 'Wie kommt man an Anforderungen?',
+      scene: [{ who: CHEFIN, text: 'Ein Interview reicht oft nicht. Welche Technik ist das jeweils?' }],
+      question: 'Ordnet jede Situation der passenden Ermittlungstechnik zu.',
+      categories: ['Interview', 'Fragebogen', 'Beobachtung', 'Dokumentenanalyse', 'Workshop'],
+      items: [
+        { text: 'Ihr steht Samstagabend zwei Stunden in der Küche und schaut zu, wie Bestellungen bearbeitet werden.', answer: 'Beobachtung' },
+        { text: 'Alle zwölf Mitarbeiter beantworten online dieselben zehn Fragen.', answer: 'Fragebogen' },
+        { text: 'Ihr lest die Bedienungsanleitung der alten Kasse und die Rechnungen der letzten Monate.', answer: 'Dokumentenanalyse' },
+        { text: 'Ein Einzelgespräch mit Mario über seine Ziele für die neue Filiale.', answer: 'Interview' },
+        { text: 'Mario, Luigi und Aylin sammeln gemeinsam mit euch Ideen an einer Pinnwand.', answer: 'Workshop' }
+      ],
+      explain: 'Beobachtung zeigt, was wirklich passiert (nicht nur, was erzählt wird). Fragebögen erreichen viele Personen. Dokumente liefern Fakten. Interviews gehen in die Tiefe. Workshops bringen verschiedene Sichtweisen zusammen.'
+    },
+    {
+      id: 'lastenheft', type: 'match', points: 6, lexikon: 'lastenheft',
+      title: 'Lastenheft oder Pflichtenheft?',
+      scene: [{ who: MARIO, text: 'Mein Schwager sagt, ich brauche ein Lastenheft. Oder war es Pflichtenheft? Was ist der Unterschied?' }],
+      question: 'Ordnet jede Aussage dem Lastenheft oder dem Pflichtenheft zu.',
+      categories: ['Lastenheft', 'Pflichtenheft'],
+      items: [
+        { text: 'Wird vom Auftraggeber (Mario) erstellt.', answer: 'Lastenheft' },
+        { text: 'Beschreibt, WAS das System leisten soll und WOFÜR.', answer: 'Lastenheft' },
+        { text: 'Ist die Grundlage, damit mehrere IT-Firmen Angebote abgeben können.', answer: 'Lastenheft' },
+        { text: 'Wird vom Auftragnehmer (eurer IT-Firma) erstellt.', answer: 'Pflichtenheft' },
+        { text: 'Beschreibt, WIE und WOMIT die Anforderungen umgesetzt werden.', answer: 'Pflichtenheft' },
+        { text: 'Enthält konkrete Geräte, z. B. „Tablet 10,9 Zoll, Schutzart IP54“.', answer: 'Pflichtenheft' }
+      ],
+      explain: 'Lastenheft = Anforderungen aus Sicht des Kunden (Was? Wofür?). Pflichtenheft = Umsetzungskonzept des Auftragnehmers (Wie? Womit?). Das Pflichtenheft baut auf dem Lastenheft auf.'
+    },
+    {
+      id: 'arten', type: 'match', points: 6, lexikon: 'anforderungsarten',
+      title: 'Funktional oder nicht funktional?',
+      scene: [{ who: CHEFIN, text: 'Aus den Interviews haben wir eine Liste gemacht. Sortiert sie für das Lastenheft!' }],
+      question: 'Ordnet jede Anforderung zu: Beschreibt sie eine Funktion (was das System tut) oder eine Eigenschaft/Qualität (wie gut es das tut)?',
+      categories: ['funktional', 'nicht funktional'],
+      items: [
+        { text: 'Bestellungen erscheinen nach dem Bonieren automatisch auf dem Küchenbildschirm.', answer: 'funktional' },
+        { text: 'Die Fahrerin kann die Lieferadresse direkt in der Navigation öffnen.', answer: 'funktional' },
+        { text: 'Die Kasse erstellt auf Knopfdruck einen Tagesabschluss.', answer: 'funktional' },
+        { text: 'Der Küchenbildschirm ist aus 2 m Entfernung lesbar.', answer: 'nicht funktional' },
+        { text: 'Der Akku des Fahrer-Tablets hält mindestens 7 Stunden.', answer: 'nicht funktional' },
+        { text: 'Der Küchenbildschirm ist spritzwassergeschützt (mindestens IP54).', answer: 'nicht funktional' }
+      ],
+      explain: 'Funktionale Anforderungen beschreiben, WAS das System tut (Funktionen, Abläufe, Daten). Nicht funktionale Anforderungen beschreiben, WIE GUT es das tut (Leistung, Benutzbarkeit, Zuverlässigkeit, Sicherheit, Umgebungsbedingungen).'
+    },
+    {
+      id: 'formulierung', type: 'mc', multi: true, points: 4, lexikon: 'formulierung',
+      title: 'Gut formuliert?',
+      scene: [{ who: CHEFIN, text: 'Unser Praktikant hat Anforderungen aufgeschrieben. Welche könnten wir so ins Lastenheft übernehmen?' }],
+      question: 'Welche Anforderungen sind eindeutig und überprüfbar formuliert? (Mehrere Antworten)',
+      options: [
+        { text: 'Das System soll schnell sein.', feedback: '„Schnell“ ist nicht messbar.' },
+        { text: 'Die Kasse muss den Bon spätestens 2 Sekunden nach Abschluss der Bestellung drucken.', correct: true },
+        { text: 'Wir brauchen gute Tablets für die Fahrer.', feedback: '„Gut“ ist nicht überprüfbar und „Tablet“ ist schon eine Lösung.' },
+        { text: 'Das System muss der Fahrerin die Möglichkeit bieten, den Bezahlstatus einer Bestellung anzuzeigen.', correct: true },
+        { text: 'Die Software sollte möglichst benutzerfreundlich sein usw.', feedback: '„Möglichst“ und „usw.“ machen eine Anforderung unklar.' },
+        { text: 'Der Küchenbildschirm muss bei einer Umgebungstemperatur von bis zu 40 °C dauerhaft betrieben werden können.', correct: true }
+      ],
+      explain: 'Gute Anforderungen sind vollständig, eindeutig, messbar/überprüfbar und lösungsneutral. Die Satzschablone hilft: „Das System muss/soll/wird <wem?> die Möglichkeit bieten, <Objekt> <Tätigkeit>.“'
+    },
+    {
+      id: 'moscow', type: 'match', points: 6, lexikon: 'moscow',
+      title: 'Was ist wirklich wichtig?',
+      scene: [{ who: MARIO, text: '12.000 Euro, mehr habe ich nicht. Was davon muss sein und was kann warten?' }],
+      question: 'Ordnet die Wünsche nach der MoSCoW-Methode ein. Beachtet Marios Aussagen.',
+      categories: ['Must have', 'Should have', 'Could have', 'Won\'t have (diesmal)'],
+      items: [
+        { text: 'Kasse mit Bondrucker – ohne sie darf Mario nichts verkaufen.', answer: 'Must have' },
+        { text: 'Küchenbildschirm – Mario: „Das ist der Hauptgrund für das ganze Projekt!“', answer: 'Must have' },
+        { text: 'Fahrer-Tablets mit Navigation – wichtig, aber zur Not geht vorerst das Handy.', answer: 'Should have' },
+        { text: 'SMS an Gäste, wenn die Pizza fertig ist – schön, wenn Geld übrig bleibt.', answer: 'Could have' },
+        { text: 'Online-Bestellseite – schön, wenn Geld übrig bleibt.', answer: 'Could have' },
+        { text: 'Kunden-App mit Treuepunkten – Mario: „Das machen wir nächstes Jahr.“', answer: 'Won\'t have (diesmal)' }
+      ],
+      explain: 'Must = unverzichtbar, ohne geht es nicht. Should = wichtig, aber es gibt eine Übergangslösung. Could = wünschenswert, falls Zeit und Geld reichen. Won\'t = bewusst nicht in diesem Projekt (aber vielleicht später).'
+    },
+    {
+      id: 'systemvoraussetzungen', type: 'mc', multi: true, points: 6, lexikon: 'systemvoraussetzungen',
+      title: 'Reicht der alte Büro-PC?',
+      scene: [{ who: MARIO, text: 'Für die neue Filiale nehme ich die Kassensoftware „GastroKasse Pro 5“. Mein alter Büro-PC kann doch mit, oder? Der war mal teuer!' }],
+      question: 'Vergleicht die Systemvoraussetzungen mit Marios PC. Welche Anforderungen erfüllt der PC NICHT? (Mehrere Antworten)',
+      table: {
+        head: ['Komponente', 'GastroKasse Pro 5 braucht', 'Marios Büro-PC'],
+        rows: [
+          ['Betriebssystem', 'Windows 11 Pro, 64 Bit', 'Windows 10 Pro, 64 Bit – Upgrade-Prüfung: „Prozessor nicht unterstützt, kein TPM 2.0“'],
+          ['Prozessor', 'mind. 4 Kerne, ab 2,5 GHz', 'Intel Core i5-4570, 4 Kerne, 3,2 GHz'],
+          ['Arbeitsspeicher', 'mind. 8 GB', '8 GB DDR3'],
+          ['Massenspeicher', 'SSD mit mind. 128 GB frei', 'HDD 500 GB, davon 300 GB frei'],
+          ['Netzwerk', 'LAN 1 Gbit/s', 'LAN 1 Gbit/s'],
+          ['Anschlüsse', '2 × USB (Bondrucker, Kassenlade)', '4 × USB 2.0, 2 × USB 3.0']
+        ]
+      },
+      options: [
+        { text: 'Betriebssystem', correct: true },
+        { text: 'Prozessor', feedback: 'Kerne und Takt reichen für die Kassensoftware – das Problem ist nur, dass Windows 11 diesen Prozessor nicht unterstützt.' },
+        { text: 'Arbeitsspeicher', feedback: '8 GB sind genau die Mindestanforderung – das reicht (knapp).' },
+        { text: 'Massenspeicher', correct: true },
+        { text: 'Netzwerk', feedback: 'LAN 1 Gbit/s ist vorhanden.' },
+        { text: 'Anschlüsse', feedback: 'Es gibt genug USB-Anschlüsse.' }
+      ],
+      explain: 'Windows 11 lässt sich auf dem PC nicht installieren (zu alter Prozessor, kein TPM 2.0), und die Software verlangt eine SSD statt einer HDD. Empfehlung: neuen Kassen-PC einplanen. Bei der Prüfung immer jede Komponente einzeln mit der Mindestanforderung vergleichen.'
+    },
+    {
+      id: 'speicher', type: 'number', points: 5, lexikon: 'speicher', unit: 'GB',
+      title: 'Wie viel Speicher für 10 Jahre?',
+      scene: [{ who: MARIO, text: 'Mein Steuerberater sagt, die Kassendaten müssen 10 Jahre aufbewahrt werden. Passt das überhaupt auf die Festplatte?' }],
+      hint: 'Rechnet mit Dezimalpräfixen: 1 MB = 1.000 KB, 1 GB = 1.000 MB. Ergebnis auf zwei Nachkommastellen.',
+      generate(seed) {
+        const b = 150 + (seed % 16) * 10; const k = 4 + ((seed >>> 5) % 5); const tage = 310; const jahre = 10;
+        const kb = b * k * tage * jahre; const gb = Math.round(kb / 1e4) / 100;
+        const de = x => x.toLocaleString('de-DE');
+        return {
+          question: `Die neue Filiale rechnet mit durchschnittlich ${b} Bestellungen pro Öffnungstag. Jede Bestellung belegt in der Datenbank ${k} KB (inklusive Protokoll der TSE). Die Filiale hat ${tage} Öffnungstage im Jahr. Wie viel Speicherplatz in GB brauchen die Kassendaten für ${jahre} Jahre?`,
+          answer: gb, tolerance: 0.02,
+          explain: `${b} Bestellungen × ${k} KB × ${tage} Tage × ${jahre} Jahre = ${de(kb)} KB = ${de(kb / 1000)} MB = ${String(gb).replace('.', ',')} GB. Das passt locker auf die geforderte SSD – trotzdem braucht es eine Datensicherung!`
+        };
+      }
+    },
+    {
+      id: 'anforderungen', type: 'text', points: 12, lexikon: 'formulierung', minWords: 40, maxWords: 220,
+      title: 'Anforderungen für Aylins Tablet',
+      scene: [{ who: AYLIN, text: 'Schreibt bitte genau auf, was mein Gerät können muss. Nicht wieder so ein Handy, das nach vier Stunden aus ist!' }],
+      question: 'Formuliert 4 Anforderungen für das Gerät der Fahrerin für das Lastenheft: 2 funktionale und 2 nicht funktionale. Nutzt die Satzschablone („Das System muss …“) und messbare Angaben. Nennt keine Marken oder Modelle.',
+      checklist: [
+        'Es sind genau oder mindestens 4 Anforderungen vorhanden.',
+        'Mindestens 2 Anforderungen sind funktional (was das Gerät tut).',
+        'Mindestens 2 Anforderungen sind nicht funktional (wie gut / unter welchen Bedingungen).',
+        'Die Anforderungen nutzen die Satzschablone mit muss / soll / wird.',
+        'Die nicht funktionalen Anforderungen sind messbar (Zahlen, Einheiten).',
+        'Die Anforderungen passen zu Aylins Interview und nennen keine Marke / kein Modell.'
+      ],
+      sample: 'Beispiel: 1. Das System muss der Fahrerin die Möglichkeit bieten, Lieferadresse und Telefonnummer einer Bestellung anzuzeigen. 2. Das System muss der Fahrerin die Möglichkeit bieten, die Lieferadresse mit einem Fingertipp in der Navigation zu öffnen. 3. Der Akku des Geräts muss eine Laufzeit von mindestens 7 Stunden im Navigationsbetrieb haben. 4. Das Display muss bei Sonnenlicht lesbar sein (Helligkeit mindestens 500 cd/m²).'
+    },
+    {
+      id: 'ereignis2', type: 'decision', points: 6, lexikon: 'aenderungen',
+      title: 'Ereignis!',
+      variants: [
+        {
+          scene: [{ who: MARIO, text: 'Ach, mir ist noch was eingefallen: Eine Kunden-App mit Treuepunkten will ich jetzt doch gleich mit dabei haben!' }],
+          question: 'Das Lastenheft ist eigentlich schon abgestimmt. Wie geht ihr mit dem neuen Wunsch um?',
+          options: [
+            { text: 'Sofort zusagen und einfach mit einplanen.', score: 0, effects: { tage: 8, kasse: -1000 }, feedback: 'Ohne Prüfung wächst der Umfang unkontrolliert („Scope Creep“) – Zeit und Budget laufen davon.' },
+            { text: 'Den Wunsch als Änderungsantrag aufnehmen, Aufwand und Kosten schätzen und Mario entscheiden lassen.', score: 1, effects: { zufriedenheit: 4 }, feedback: 'Genau so: Änderungen werden dokumentiert, bewertet und vom Kunden freigegeben (Änderungsmanagement).' },
+            { text: 'Ablehnen – das Lastenheft ist fertig.', score: 0.3, effects: { zufriedenheit: -6 }, feedback: 'Änderungen sind normal. Sie müssen nur kontrolliert ablaufen.' },
+            { text: 'Freundlich nicken und den Wunsch einfach vergessen.', score: 0, effects: { zufriedenheit: -12 }, feedback: 'Spätestens bei der Abnahme kommt das raus – und Mario fühlt sich nicht ernst genommen.' }
+          ]
+        },
+        {
+          scene: [{ who: LUIGI, text: 'Ich will einen großen Bildschirm an der Wand!' }, { who: MARIO, text: 'Viel zu teuer. Ein kleines Tablet reicht.' }],
+          question: 'Koch und Chef sind sich nicht einig. Was macht ihr?',
+          options: [
+            { text: 'Luigis Wunsch umsetzen – er arbeitet ja damit.', score: 0.3, effects: { kasse: -400, zufriedenheit: -3 }, feedback: 'Der Nutzer ist wichtig, aber der Auftraggeber zahlt und entscheidet.' },
+            { text: 'Marios Wunsch umsetzen, ohne mit Luigi zu sprechen.', score: 0.4, effects: { zufriedenheit: -4 }, feedback: 'Wenn Luigi das Gerät nicht nutzen kann, scheitert das Projekt in der Küche.' },
+            { text: 'Die Anforderung messbar machen („lesbar aus 2 m“), zwei Varianten mit Kosten vorlegen und Mario als Auftraggeber entscheiden lassen.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Stark: Ihr löst den Konflikt sachlich mit einer messbaren Anforderung und klaren Alternativen.' },
+            { text: 'Die Entscheidung bis nach der Lieferung vertagen.', score: 0, effects: { tage: 5 }, feedback: 'Ohne Entscheidung kann nicht bestellt werden – das Projekt verzögert sich.' }
+          ]
+        }
+      ],
+      explain: 'Anforderungen ändern sich im Projekt. Wichtig ist ein geregeltes Änderungsmanagement: Änderung dokumentieren → Auswirkungen auf Zeit, Kosten, Qualität bewerten → Kunde entscheidet → Lastenheft aktualisieren.'
     }
   ]
 };
@@ -201,23 +429,201 @@ const soon = (id, nr, kapitel, title, teaser) => ({ id, nr, kapitel, title, teas
 
 const EPISODES = [
   ep1,
-  soon('ep2', 2, '2.6', 'Was braucht Mario wirklich?', 'Interviews mit Mario, Koch und Fahrer – Anforderungen formulieren und Systemvoraussetzungen prüfen.'),
+  ep2,
   soon('ep3', 3, '2.7', 'Das Pflichtenheft', 'Desktop, Laptop, Tablet oder Thin Client? Kaufen, mieten, leasen oder DaaS?'),
   soon('ep4', 4, '2.8', 'Das Angebot', 'Kalkuliert euer Angebot – mit Stundensatz, TCO und Amortisation. Mario vergibt den Auftrag!'),
   soon('ep5', 5, '2.9', 'Einkauf beim Großhändler', 'Drei Lieferanten, drei Angebote: Angebotsvergleich, Nutzwertanalyse und AGB-Fallen.'),
   soon('ep6', 6, '2.10', 'Lieferung und Übergabe', 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und Übergabe.')
 ];
 
+// ===================================================================
+// Lexikon
+// ===================================================================
 const LEXIKON = {
-  kundengespraech: { title: 'Kundengespräch', text: 'Ziel ist es, den Bedarf zu ermitteln. Offene Fragen (W-Fragen: Was? Wie? Wofür?) bringen Informationen, geschlossene Fragen (Ja/Nein) sichern Ergebnisse ab. Aktives Zuhören: nachfragen, zusammenfassen („Habe ich richtig verstanden, dass …?“).' },
-  kano: { title: 'Kano-Modell', text: 'Basisanforderungen: selbstverständlich erwartet, ihr Fehlen führt zu Unzufriedenheit. Leistungsanforderungen: je besser erfüllt, desto zufriedener (linear). Begeisterungsanforderungen: nicht erwartet, begeistern, wenn sie da sind. Mit der Zeit werden Begeisterungs- zu Leistungs- und Basisanforderungen.' },
-  nps: { title: 'Net Promoter Score (NPS)', text: 'Frage: „Wie wahrscheinlich ist es, dass Sie uns weiterempfehlen?“ (0–10). Promotoren 9–10, Passive 7–8, Kritiker 0–6. NPS = % Promotoren − % Kritiker. Wertebereich −100 bis +100.' },
-  kundenzufriedenheit: { title: 'Kundenzufriedenheit', text: 'Zufriedenheit entsteht aus dem Vergleich von Erwartung (Soll) und erlebter Leistung (Ist). Wird die Erwartung übertroffen, ist der Kunde begeistert. Maßnahmen: Termintreue, feste Ansprechpartner, Transparenz, schnelle Reklamationsbearbeitung, Nachbetreuung (After-Sales).' },
-  marketingmix: { title: 'Marketing-Mix (4 P)', text: 'Product (Produktpolitik): Leistungen, Service, Garantie. Price (Preispolitik): Preise, Rabatte, Skonto, Zahlungsbedingungen. Promotion (Kommunikationspolitik): Werbung, Verkaufsförderung, Öffentlichkeitsarbeit, Messen. Place (Distributionspolitik): Vertriebswege, Online-Shop, Außendienst.' },
-  aida: { title: 'AIDA-Modell', text: 'Attention: Aufmerksamkeit erregen (Frage, Problem). Interest: Interesse wecken (Informationen, Fakten). Desire: Kaufwunsch auslösen (Nutzen, Vorstellung). Action: Handlung auslösen (Anruf, Termin, Frist).' },
-  projekt: { title: 'Projekt', text: 'Ein Projekt ist ein einmaliges Vorhaben mit klarem Ziel, festem Anfang und Ende und begrenzten Ressourcen (DIN 69901). Projektphasen: Initialisierung, Definition, Planung, Durchführung, Abschluss.' },
-  dreieck: { title: 'Magisches Dreieck', text: 'Die drei Zielgrößen Zeit, Kosten und Qualität (Leistungsumfang) beeinflussen sich gegenseitig. Soll das Projekt schneller fertig werden, steigen die Kosten oder der Umfang sinkt.' },
-  gantt: { title: 'Gantt-Diagramm und kritischer Pfad', text: 'Im Gantt-Diagramm wird jeder Vorgang als Balken über der Zeitachse dargestellt. Abhängigkeiten: Ein Vorgang startet erst, wenn alle Vorgänger fertig sind (Ende-Anfang-Beziehung). Der kritische Pfad ist die längste Kette ohne Puffer. Puffer = spätester Start − frühester Start.' }
+  kundengespraech: {
+    title: 'Kundengespräch und Bedarfsermittlung', kapitel: '2.5.1',
+    kurz: 'Im ersten Gespräch geht es nicht ums Verkaufen, sondern ums Verstehen: Welches Problem hat der Kunde und was braucht er wirklich?',
+    abschnitte: [
+      { h: 'Ablauf eines Beratungsgesprächs', liste: ['Begrüßung und Kontakt: freundlich, Namen nennen, Zeitrahmen klären', 'Bedarfsermittlung: Fragen stellen, zuhören, notieren', 'Zusammenfassen: „Habe ich richtig verstanden, dass …?“', 'Lösungsideen vorstellen (erst danach!)', 'Nächste Schritte vereinbaren: Angebot, Termin, Ansprechpartner'] },
+      { h: 'Fragetechniken', liste: ['Offene Fragen (W-Fragen: Was? Wie? Warum? Wofür?) – liefern viele Informationen', 'Geschlossene Fragen (Antwort Ja/Nein) – sichern Ergebnisse ab', 'Alternativfragen („Lieber A oder B?“) – führen zu einer Entscheidung', 'Suggestivfragen („Sie wollen doch sicher …?“) – vermeiden, sie beeinflussen den Kunden'] },
+      { h: 'Aktives Zuhören', text: 'Blickkontakt, nicken, nicht unterbrechen, nachfragen und das Gehörte in eigenen Worten wiederholen (Paraphrasieren). So merkt der Kunde, dass er ernst genommen wird, und Missverständnisse fallen früh auf.' }
+    ],
+    beispiel: 'Statt „Wollen Sie ein Tablet?“ besser: „Wie kommen die Bestellungen heute in die Küche?“',
+    merke: 'Erst fragen, dann verstehen, dann anbieten.'
+  },
+  kano: {
+    title: 'Kano-Modell der Kundenzufriedenheit', kapitel: '2.5.1',
+    kurz: 'Das Kano-Modell (Noriaki Kano, 1978) teilt Kundenanforderungen in Gruppen ein, die die Zufriedenheit ganz unterschiedlich beeinflussen.',
+    abschnitte: [
+      { h: 'Basisanforderungen (Muss-Merkmale)', text: 'Werden selbstverständlich erwartet und oft gar nicht ausgesprochen. Sind sie erfüllt, ist der Kunde nicht besonders zufrieden – fehlen sie, ist er sehr unzufrieden. Beispiel: Die Kasse funktioniert zuverlässig.' },
+      { h: 'Leistungsanforderungen (Soll-Merkmale)', text: 'Werden ausdrücklich gefordert. Je besser sie erfüllt sind, desto zufriedener ist der Kunde (linearer Zusammenhang). Beispiel: Je schneller der Bondruck, desto besser.' },
+      { h: 'Begeisterungsanforderungen (Kann-Merkmale)', text: 'Erwartet der Kunde nicht. Fehlen sie, ist er nicht unzufrieden – sind sie da, ist er begeistert. Beispiel: automatische SMS an Gäste.' },
+      { h: 'Weitere Kategorien', liste: ['Unerhebliche Merkmale: dem Kunden egal', 'Rückweisungsmerkmale: führen zu Unzufriedenheit, wenn sie vorhanden sind'] }
+    ],
+    merke: 'Begeisterung von heute ist die Basisanforderung von morgen (z. B. Touchscreen, WLAN).'
+  },
+  nps: {
+    title: 'Net Promoter Score (NPS)', kapitel: '2.5.1',
+    kurz: 'Kennzahl für Kundenzufriedenheit und Weiterempfehlungsbereitschaft.',
+    abschnitte: [
+      { h: 'Die Frage', text: '„Wie wahrscheinlich ist es, dass Sie uns einem Freund oder Kollegen weiterempfehlen?“ Antwort auf einer Skala von 0 bis 10.' },
+      { h: 'Einteilung', liste: ['Promotoren: 9–10 Punkte (begeisterte Kunden, empfehlen weiter)', 'Passive: 7–8 Punkte (zufrieden, aber nicht begeistert – zählen nicht in die Formel)', 'Kritiker (Detraktoren): 0–6 Punkte (unzufrieden, raten eher ab)'] },
+      { h: 'Berechnung', text: 'NPS = Anteil Promotoren in % − Anteil Kritiker in %. Der Wert liegt zwischen −100 und +100. Ein positiver Wert gilt als gut, über 50 als sehr gut.' }
+    ],
+    beispiel: '100 Befragte: 45 Promotoren, 35 Passive, 20 Kritiker → 45 % − 20 % = NPS 25.',
+    merke: 'Die Passiven zählen bei der Anzahl der Befragten mit, aber nicht in der Differenz.'
+  },
+  kundenzufriedenheit: {
+    title: 'Kundenzufriedenheit im Leistungsprozess', kapitel: '2.5.1',
+    kurz: 'Zufriedenheit entsteht aus dem Vergleich von Erwartung (Soll) und erlebter Leistung (Ist) – nicht nur am Ende, sondern während des ganzen Auftrags.',
+    abschnitte: [
+      { h: 'Confirmation/Disconfirmation-Modell', liste: ['Ist < Soll → Unzufriedenheit', 'Ist = Soll → Zufriedenheit', 'Ist > Soll → Begeisterung'] },
+      { h: 'Maßnahmen im Leistungsprozess', liste: ['vor dem Auftrag: ehrliche Beratung, realistische Zusagen, klares Angebot', 'während des Auftrags: Termintreue, fester Ansprechpartner, Zwischenstände melden, Probleme früh ansprechen', 'nach dem Auftrag: Einweisung, Dokumentation, Nachbetreuung (After-Sales), Zufriedenheit abfragen'] },
+      { h: 'Umgang mit Reklamationen', text: 'Zuhören, Verständnis zeigen, Problem aufnehmen, schnelle Lösung anbieten, nachfassen. Eine gut gelöste Reklamation kann die Kundenbindung sogar stärken.' }
+    ],
+    merke: 'Zufriedene Kunden kaufen wieder und empfehlen weiter – Neukunden zu gewinnen ist um ein Vielfaches teurer.'
+  },
+  marketingmix: {
+    title: 'Marketing-Mix (4 P)', kapitel: '2.5.2',
+    kurz: 'Der Marketing-Mix fasst die Instrumente zusammen, mit denen ein Unternehmen seine Leistungen am Markt platziert.',
+    abschnitte: [
+      { h: 'Product – Produktpolitik', text: 'Was bieten wir an? Leistungsumfang, Qualität, Service, Garantie, Wartungsverträge, Sortiment.' },
+      { h: 'Price – Preispolitik', text: 'Zu welchen Bedingungen? Preis, Rabatte, Skonto, Zahlungsziele, Finanzierung, Leasing.' },
+      { h: 'Promotion – Kommunikationspolitik', liste: ['Werbung: Anzeigen, Flyer, Social Media, Website', 'Verkaufsförderung: Aktionen, Gutscheine, Messestände, Vorführungen', 'Öffentlichkeitsarbeit (PR): Presseartikel, Sponsoring', 'Persönlicher Verkauf: Beratung beim Kunden'] },
+      { h: 'Place – Distributionspolitik', text: 'Wie kommt die Leistung zum Kunden? Ladengeschäft, Online-Shop, Außendienst, Fernwartung.' }
+    ],
+    beispiel: '„Gastro-Sorglos“-Wartung (Product) mit 10 % Einführungsrabatt (Price), beworben auf der Gastro-Messe (Promotion), buchbar online (Place).'
+  },
+  aida: {
+    title: 'AIDA-Modell', kapitel: '2.5.2',
+    kurz: 'Werbewirkungsmodell: Eine Werbebotschaft führt den Kunden in vier Stufen zur Handlung.',
+    abschnitte: [
+      { h: 'Die vier Stufen', liste: ['Attention – Aufmerksamkeit erregen: Frage, Problem, überraschende Aussage („Schluss mit Zettelchaos!“)', 'Interest – Interesse wecken: Informationen, Fakten, wie funktioniert die Lösung?', 'Desire – Wunsch auslösen: Nutzen für den Kunden, Vorstellung des Ergebnisses („Stellen Sie sich vor …“)', 'Action – Handlung auslösen: klare Aufforderung mit Kontaktweg und evtl. Frist („Rufen Sie bis Freitag an!“)'] },
+      { h: 'Tipps für Werbe-Mails', liste: ['persönliche Anrede und Gruß', 'kurz und konkret, Bezug zur Situation des Kunden', 'Nutzen statt Technik-Fachbegriffe', 'eine eindeutige Handlungsaufforderung'] }
+    ],
+    merke: 'Ohne Action keine Wirkung: Jede Werbung braucht eine klare Aufforderung.'
+  },
+  projekt: {
+    title: 'Projekt und Projektmanagement', kapitel: '2.5.3',
+    kurz: 'Ein Projekt ist ein Vorhaben, das im Wesentlichen durch die Einmaligkeit seiner Bedingungen gekennzeichnet ist (DIN 69901).',
+    abschnitte: [
+      { h: 'Merkmale eines Projekts', liste: ['einmalig und meist neuartig', 'klares, messbares Ziel', 'zeitlich begrenzt (Start- und Endtermin)', 'begrenzte Ressourcen (Personal, Budget, Material)', 'eigene Projektorganisation, oft fachübergreifend', 'komplex und mit Risiko verbunden'] },
+      { h: 'Projektphasen', liste: ['Initialisierung: Idee, Auftrag, Ziele', 'Definition: Anforderungen, Lastenheft, Machbarkeit', 'Planung: Aufgaben, Termine, Ressourcen, Kosten (z. B. Gantt-Diagramm)', 'Durchführung und Controlling: umsetzen, Soll-Ist-Vergleich', 'Abschluss: Abnahme, Übergabe, Dokumentation, Rückblick (Lessons Learned)'] },
+      { h: 'Kein Projekt', text: 'Routineaufgaben wie das tägliche Backup oder die monatliche Rechnungsstellung sind Tagesgeschäft.' }
+    ]
+  },
+  dreieck: {
+    title: 'Magisches Dreieck', kapitel: '2.5.3',
+    kurz: 'Die drei Zielgrößen eines Projekts – Zeit, Kosten und Qualität (Leistungsumfang) – hängen voneinander ab.',
+    abschnitte: [
+      { h: 'Zusammenhang', liste: ['Soll das Projekt früher fertig werden → mehr Kosten (mehr Personal) oder weniger Umfang/Qualität', 'Soll es billiger werden → mehr Zeit oder weniger Umfang/Qualität', 'Soll mehr geleistet werden → mehr Zeit oder mehr Kosten'] },
+      { h: 'Was tun bei Änderungen?', text: 'Auswirkungen auf die anderen Größen offen benennen, Alternativen aufzeigen und den Kunden entscheiden lassen. Nie heimlich Qualität senken!' }
+    ],
+    merke: 'Man kann nicht alles gleichzeitig haben: schnell, billig UND gut.'
+  },
+  gantt: {
+    title: 'Vorgangsliste, Gantt-Diagramm und kritischer Pfad', kapitel: '2.5.3',
+    kurz: 'Mit einer Vorgangsliste und einem Gantt-Diagramm (Balkendiagramm) plant man, welche Arbeiten wann stattfinden und welche voneinander abhängen.',
+    abschnitte: [
+      { h: 'Vorgangsliste', text: 'Tabelle mit allen Vorgängen: Nummer, Bezeichnung, Dauer und Vorgänger. Ein Vorgänger muss fertig sein, bevor der Vorgang beginnen darf (Ende-Anfang-Beziehung).' },
+      { h: 'Parallele Vorgänge', text: 'Vorgänge, die nicht voneinander abhängen, dürfen gleichzeitig laufen – z. B. Netzwerk verkabeln, während die Hardware geliefert wird. Hat ein Vorgang mehrere Vorgänger, darf er erst beginnen, wenn der LETZTE davon fertig ist.' },
+      { h: 'Gantt-Diagramm', text: 'Jeder Vorgang ist ein Balken auf einer Zeitachse. Länge = Dauer. Man sieht sofort, was parallel läuft und wann das Projekt endet.' },
+      { h: 'Frühester Start und Puffer', liste: ['FAZ (frühester Anfangszeitpunkt) = spätestes Ende aller Vorgänger', 'FEZ (frühester Endzeitpunkt) = FAZ + Dauer', 'Puffer = wie viele Tage sich ein Vorgang verschieben darf, ohne das Projektende zu verschieben'] },
+      { h: 'Kritischer Pfad', text: 'Die längste Kette abhängiger Vorgänge vom Start bis zum Ende. Alle Vorgänge darauf haben 0 Tage Puffer – jede Verspätung verschiebt das Projektende. Die Länge des kritischen Pfads ist die Mindestdauer des Projekts.' }
+    ],
+    beispiel: 'B (Tag 2–4) ist Vorgänger von C und E. C (2 Tage) + D (5 Tage) dauern 7 Tage, E nur 3 Tage. F braucht D und E, startet also erst nach D. E hat 4 Tage Puffer und ist nicht kritisch.',
+    merke: 'Mehrere Vorgänger? Der langsamste bestimmt den Start.'
+  },
+
+  // ---------------- Episode 2 ----------------
+  anforderungsanalyse: {
+    title: 'Prozess der Anforderungsanalyse', kapitel: '2.6.1',
+    kurz: 'Die Anforderungsanalyse (Requirements Engineering) klärt systematisch, was ein IT-System leisten soll – bevor geplant und gekauft wird.',
+    abschnitte: [
+      { h: 'Schritte', liste: ['1. Stakeholder ermitteln: Wer ist betroffen oder entscheidet mit? (Kunde, Nutzer, Steuerberater, Datenschutz …)', '2. Ist-Analyse: Wie läuft es heute? Welche Geräte gibt es? Wo sind Schwachstellen?', '3. Soll-Anforderungen ermitteln: Was soll künftig möglich sein? (Interview, Beobachtung, Workshop …)', '4. Anforderungen formulieren und dokumentieren: funktional / nicht funktional, im Lastenheft', '5. Priorisieren und validieren: Wichtigkeit festlegen (z. B. MoSCoW), vom Kunden bestätigen lassen', '6. Anforderungen verwalten: Änderungen dokumentieren, bewerten, freigeben'] },
+      { h: 'Warum so gründlich?', text: 'Fehler in den Anforderungen sind die teuersten Fehler im Projekt: Wird erst bei der Abnahme bemerkt, dass etwas fehlt, muss neu gekauft oder umgebaut werden.' }
+    ],
+    merke: 'Erst Ist, dann Soll – und alles vom Kunden bestätigen lassen.'
+  },
+  ermittlung: {
+    title: 'Ermittlungstechniken und Interviewfragen', kapitel: '2.6.1',
+    kurz: 'Anforderungen liegen selten fertig vor. Man muss sie mit passenden Techniken bei den Stakeholdern „ausgraben“.',
+    abschnitte: [
+      { h: 'Techniken', liste: ['Interview: Gespräch mit einer Person, geht in die Tiefe, zeitaufwendig', 'Fragebogen: viele Personen, gleiche Fragen, gut auswertbar, wenig Tiefe', 'Beobachtung: Abläufe vor Ort ansehen, zeigt auch, was niemand erzählt', 'Dokumentenanalyse: Handbücher, Rechnungen, alte Verträge, Gesetze auswerten', 'Workshop: mehrere Stakeholder gemeinsam, bringt Sichtweisen zusammen, löst Konflikte'] },
+      { h: 'Gute Interviewfragen', liste: ['offen und auf Abläufe bezogen: „Wie läuft eine Bestellung ab?“', 'nach Problemen fragen: „Was stört Sie am meisten?“', 'nach Rahmenbedingungen fragen: Budget, Termine, Gesetze (Aufbewahrungsfristen)', 'alle Beteiligten befragen, nicht nur den Chef'] },
+      { h: 'Schlechte Interviewfragen', liste: ['nach fertigen Lösungen fragen („iPad oder Samsung?“) – das ist Aufgabe der IT-Firma', 'Fragen ohne Bezug zum Projekt', 'Suggestivfragen'] }
+    ]
+  },
+  lastenheft: {
+    title: 'Lastenheft und Pflichtenheft', kapitel: '2.6.2 / 2.7',
+    kurz: 'Beide Dokumente halten Anforderungen fest – aus zwei verschiedenen Blickwinkeln (DIN 69901-5).',
+    abschnitte: [
+      { h: 'Lastenheft', liste: ['wird vom Auftraggeber erstellt (ggf. mit Hilfe)', 'beschreibt WAS und WOFÜR – lösungsneutral', 'Grundlage für Ausschreibung und Angebote', 'Inhalte: Ausgangssituation (Ist), Ziele, funktionale und nicht funktionale Anforderungen, Rahmenbedingungen (Budget, Termine, Gesetze)'] },
+      { h: 'Pflichtenheft', liste: ['wird vom Auftragnehmer erstellt', 'beschreibt WIE und WOMIT die Anforderungen umgesetzt werden', 'nennt konkrete Hardware, Software, Konfiguration', 'wird vom Kunden freigegeben und ist Grundlage für Vertrag und Abnahme'] }
+    ],
+    beispiel: 'Lastenheft: „Der Küchenbildschirm muss aus 2 m lesbar sein.“ – Pflichtenheft: „24-Zoll-Monitor, Full HD, Schutzart IP54, Wandhalterung.“',
+    merke: 'Lastenheft = Kunde: Was? Wofür? · Pflichtenheft = Auftragnehmer: Wie? Womit?'
+  },
+  anforderungsarten: {
+    title: 'Funktionale und nicht funktionale Anforderungen', kapitel: '2.6.2',
+    kurz: 'Anforderungen werden danach unterschieden, ob sie eine Funktion oder eine Eigenschaft (Qualität) beschreiben.',
+    abschnitte: [
+      { h: 'Funktionale Anforderungen', text: 'Beschreiben, WAS das System tun soll: Funktionen, Abläufe, Ein- und Ausgaben, Daten. Beispiel: „Die Kasse erstellt einen Tagesabschluss.“' },
+      { h: 'Nicht funktionale Anforderungen', text: 'Beschreiben, WIE GUT oder unter welchen Bedingungen das System arbeitet. Sie sollten immer messbar sein.' },
+      { h: 'Typische nicht funktionale Bereiche (vgl. ISO/IEC 25010)', liste: ['Leistung/Effizienz: Antwortzeit, Druckgeschwindigkeit', 'Benutzbarkeit: Lesbarkeit, einfache Bedienung, Barrierefreiheit', 'Zuverlässigkeit: Verfügbarkeit, Akkulaufzeit', 'Sicherheit: Zugriffsschutz, Datenschutz', 'Umgebung: Schutzart (IP54), Temperatur, Lautstärke', 'Rechtliches: Aufbewahrungspflicht (GoBD), Kassensicherungsverordnung (TSE)'] }
+    ],
+    merke: 'Funktional = WAS? · Nicht funktional = WIE GUT?'
+  },
+  formulierung: {
+    title: 'Anforderungen richtig formulieren', kapitel: '2.6.2',
+    kurz: 'Eine Anforderung muss so formuliert sein, dass man später bei der Abnahme eindeutig prüfen kann, ob sie erfüllt ist.',
+    abschnitte: [
+      { h: 'Satzschablone (nach Chris Rupp)', text: '[Wann/unter welcher Bedingung?] Das System MUSS/SOLL/WIRD [wem?] die Möglichkeit bieten, [Objekt] [Prozesswort]. Beispiel: „Nach Abschluss einer Bestellung muss das System dem Koch die Möglichkeit bieten, die Bestellung auf dem Küchenbildschirm anzuzeigen.“' },
+      { h: 'Verbindlichkeit', liste: ['MUSS = Pflicht', 'SOLL = dringend gewünscht', 'WIRD = künftig geplant'] },
+      { h: 'Qualitätskriterien', liste: ['eindeutig: nur eine Deutung möglich', 'messbar/überprüfbar: Zahlen und Einheiten („mind. 7 Stunden“, „max. 2 Sekunden“)', 'vollständig: wer, was, unter welcher Bedingung', 'lösungsneutral: keine Marken oder Modelle im Lastenheft', 'realistisch und konsistent'] },
+      { h: 'Verbotene Wörter', text: '„schnell“, „gut“, „einfach“, „möglichst“, „usw.“, „benutzerfreundlich“ ohne Messgröße.' }
+    ],
+    merke: 'Nicht messbar = nicht prüfbar = Streit bei der Abnahme.'
+  },
+  moscow: {
+    title: 'Priorisierung mit MoSCoW', kapitel: '2.6.2',
+    kurz: 'Wenn Budget oder Zeit nicht für alles reichen, wird festgelegt, welche Anforderungen zuerst umgesetzt werden.',
+    abschnitte: [
+      { h: 'Die vier Stufen', liste: ['Must have: unverzichtbar – ohne diese Anforderung ist das Projekt gescheitert (auch gesetzliche Pflichten)', 'Should have: wichtig, aber es gibt eine Übergangslösung', 'Could have: wünschenswert, wird umgesetzt, wenn Zeit und Geld reichen', 'Won\'t have (this time): bewusst nicht in diesem Projekt, eventuell später'] },
+      { h: 'Wer priorisiert?', text: 'Der Kunde entscheidet. Die IT-Firma berät und zeigt Kosten und Folgen auf.' }
+    ],
+    merke: 'Erst alle Musts sichern – dann Shoulds – dann Coulds.'
+  },
+  systemvoraussetzungen: {
+    title: 'Hardware- und Systemvoraussetzungen prüfen', kapitel: '2.6.3',
+    kurz: 'Softwarehersteller nennen Mindestanforderungen. Vor dem Einsatz wird jede Komponente einzeln damit verglichen.',
+    abschnitte: [
+      { h: 'Vorgehen', liste: ['Systemvoraussetzungen des Herstellers besorgen (Mindest- und empfohlene Werte)', 'Vorhandene Hardware erfassen (z. B. msinfo32, Geräte-Manager, Typenschild, Inventarliste)', 'Komponente für Komponente vergleichen: Betriebssystem, CPU, RAM, Massenspeicher, Grafik, Netzwerk, Anschlüsse', 'Ergebnis dokumentieren: erfüllt / nicht erfüllt / knapp', 'Empfehlung: aufrüsten oder neu kaufen (Wirtschaftlichkeit beachten)'] },
+      { h: 'Windows 11 – typische Hürden', liste: ['TPM 2.0 (Trusted Platform Module) muss vorhanden und aktiv sein', 'UEFI mit Secure Boot', 'unterstützter Prozessor (Intel ab ca. 8. Generation, AMD ab Ryzen 2000)', 'mind. 4 GB RAM und 64 GB Speicher'] },
+      { h: 'Achtung bei „knapp“', text: 'Wer genau die Mindestanforderung erfüllt, hat keine Reserve. Für den Dauerbetrieb lieber die empfohlenen Werte einplanen.' }
+    ],
+    merke: 'Eine einzige nicht erfüllte Voraussetzung reicht, damit das System nicht einsetzbar ist.'
+  },
+  speicher: {
+    title: 'Speicherbedarf und Aufbewahrungspflichten', kapitel: '2.6.3',
+    kurz: 'Für die Wahl des Massenspeichers wird geschätzt, wie viele Daten über die gesamte Nutzungs- bzw. Aufbewahrungszeit anfallen.',
+    abschnitte: [
+      { h: 'Rechenweg', text: 'Datenmenge = Anzahl Datensätze pro Tag × Größe pro Datensatz × Tage pro Jahr × Jahre. Danach in die passende Einheit umrechnen.' },
+      { h: 'Einheiten', liste: ['Dezimal (SI, Festplattenhersteller): 1 KB = 1.000 Byte, 1 MB = 1.000 KB, 1 GB = 1.000 MB, 1 TB = 1.000 GB', 'Binär (IEC): 1 KiB = 1.024 Byte, 1 MiB = 1.024 KiB, 1 GiB = 1.024 MiB', 'Darum zeigt Windows eine „500-GB“-Platte mit ca. 465 GB an.'] },
+      { h: 'Aufbewahrungspflichten', liste: ['Kassendaten, Buchungsbelege, Rechnungen: 10 Jahre (§ 147 AO, GoBD)', 'Handels- und Geschäftsbriefe: 6 Jahre', 'Daten müssen unveränderbar und jederzeit lesbar sein', 'Kassen brauchen eine zertifizierte technische Sicherheitseinrichtung (TSE)'] }
+    ],
+    beispiel: '200 Bestellungen × 6 KB × 310 Tage × 10 Jahre = 3.720.000 KB = 3.720 MB = 3,72 GB.',
+    merke: 'Speicher ist billig – Datenverlust nicht. Immer eine Datensicherung einplanen.'
+  },
+  aenderungen: {
+    title: 'Änderungsmanagement und Stakeholder-Konflikte', kapitel: '2.6.1',
+    kurz: 'Anforderungen ändern sich fast immer. Entscheidend ist, dass Änderungen kontrolliert ablaufen.',
+    abschnitte: [
+      { h: 'Ablauf eines Änderungsantrags (Change Request)', liste: ['Änderungswunsch schriftlich aufnehmen', 'Auswirkungen bewerten: Zeit, Kosten, Qualität (magisches Dreieck)', 'Kunden informieren und entscheiden lassen', 'bei Freigabe: Lastenheft, Plan und Angebot aktualisieren'] },
+      { h: 'Scope Creep', text: 'Wenn der Umfang ohne Kontrolle immer weiter wächst, laufen Zeit und Budget aus dem Ruder. Gegenmittel: jede Änderung über den Änderungsantrag.' },
+      { h: 'Konflikte zwischen Stakeholdern', text: 'Unterschiedliche Wünsche (Nutzer vs. Auftraggeber) sachlich klären: Anforderung messbar machen, Alternativen mit Kosten zeigen, der Auftraggeber entscheidet.' }
+    ]
+  }
 };
 
 module.exports = { EPISODES, LEXIKON };

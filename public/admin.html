@@ -5,43 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lehrkräfte – Kundenprojekt</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
 </head>
-<body>
-<div id="app"></div>
-<script>
-'use strict';
-const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function api(p, body) {
-  const r = await fetch('/api' + p, body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Fehler'), { status: r.status }); return j;
-}
-const app = $('#app');
-function login() {
-  app.innerHTML = `<h1>Lehrkräfte</h1><div class="box"><label>Lehrerpasswort</label><input type="password" id="pw"><div id="m"></div><button class="btn" id="go">Anmelden</button></div><p><a href="/">Zum Spiel</a></p>`;
-  $('#go').onclick = async () => { try { await api('/admin/login', { password: $('#pw').value }); classes(); } catch (e) { $('#m').innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
-}
-async function classes() {
-  let list; try { list = await api('/admin/classes'); } catch (e) { return login(); }
-  const y = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-  app.innerHTML = `<h1>Klassen</h1>
-    <div class="box"><h2>Neue Klasse</h2><div class="row"><div class="grow"><label>Bezeichnung</label><input id="cn" placeholder="z. B. FISI11"></div><div class="grow"><label>Schuljahr</label><input id="cy" value="${y}/${y + 1}"></div></div><div id="m"></div><button class="btn" id="ad">Anlegen</button></div>
-    ${list.map(c => `<div class="box"><div class="row"><div class="grow"><h2>${esc(c.name)} <span class="mute">${esc(c.year)}</span></h2><div>Klassencode: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></div><div class="mute">${c.users} Schüler · ${c.teams} Firmen</div></div><button class="btn alt" data-c="${c.id}">Öffnen</button></div></div>`).join('')}
-    <p><a href="/">Zum Spiel</a></p>`;
-  $('#ad').onclick = async () => { try { await api('/admin/classes', { name: $('#cn').value, year: $('#cy').value }); classes(); } catch (e) { $('#m').innerHTML = `<div class="err">${esc(e.message)}</div>`; } };
-  app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => klasse(b.dataset.c));
-}
-async function klasse(id) {
-  const d = await api('/admin/class/' + id);
-  const eu = n => Math.round(n).toLocaleString('de-DE') + ' €';
-  app.innerHTML = `<button class="btn ghost small" id="bk">◀ Klassen</button><h1>${esc(d.class.name)} <span class="mute">${esc(d.class.year)}</span></h1>
-    <p>Klassencode: <b>${esc(d.class.code)}</b> · <a href="/api/admin/class/${id}/export">Freitexte als CSV (Excel)</a></p>
-    <div class="box"><h2>Firmen</h2><table class="rank"><tr><th>Firma</th><th>Mitglieder</th><th class="n">★</th><th class="n">Zufr.</th><th class="n">Kasse</th><th class="n">Verzug</th><th>Episoden</th></tr>
-    ${d.teams.map(t => `<tr><td><span class="sw" style="background:${t.color}"></span>${esc(t.name)}<div class="mute">${esc(t.code)}</div></td><td>${esc(t.members.join(', '))}</td><td class="n">${t.values.sterne}</td><td class="n">${t.values.zufriedenheit}</td><td class="n">${eu(t.values.kasse)}</td><td class="n">${t.values.tage}</td><td>${t.episodes.filter(e => e.answered).map((e, i) => `Ep${i + 1}: ${e.score.points}/${e.score.max}${e.done ? ' ✓' : ''}`).join('<br>')}</td></tr>`).join('')}</table></div>
-    <div class="box"><h2>Schüler</h2><table class="rank"><tr><th>Name</th><th>Benutzername</th><th>Firma</th></tr>${d.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.login)}</td><td>${esc(u.team)}</td></tr>`).join('')}</table></div>`;
-  $('#bk').onclick = classes;
-}
-classes();
-</script>
+<body class="admin">
+<div id="app"><p class="blink">LADE …</p></div>
+<div id="modal"></div>
+<script src="admin.js"></script>
 </body>
 </html>

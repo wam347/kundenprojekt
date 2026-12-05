@@ -20,6 +20,8 @@ const SPRITES = {
   Mario: ['............', '...rrrrrr...', '..rrrrrrrr..', '..rrwrrrrrr.', '..ssssssss..', '..skssssks..', '..ssssssss..', '..mmmmmmmm..', '...ssmmss...', '..wwwwwwww..', '.wwwwrrwwww.', '.wwwwwwwwww.'],
   'Erzähler': ['............', '....yyyy....', '...yyyyyy...', '...yy..yy...', '.......yy...', '......yy....', '.....yy.....', '.....yy.....', '............', '.....yy.....', '.....yy.....', '............'],
   'Chefin eurer Firma': ['............', '...pppppp...', '..pppppppp..', '..pssssssp..', '..pskssksp..', '..pssssssp..', '..pssrrssp..', '...ssssss...', '....ssss....', '..uuuuuuuu..', '.uuuuwwuuuu.', '.uuuuuuuuuu.'],
+  'Luigi': ['............', '...wwwwww...', '..wwwwwwww..', '..wwwwwwww..', '..ssssssss..', '..skssssks..', '..ssssssss..', '..smmmmmms..', '...ssssss...', '..wwwwwwww..', '.wwwrwwrwww.', '.wwwwwwwwww.'],
+  'Aylin': ['............', '...mmmmmm...', '..mmmmmmmm..', '.mmssssssmm.', '.mskssssksm.', '.mssssssssm.', '.mssrrrrssm.', '.m.ssssss.m.', '....ssss....', '..gggggggg..', '.ggggyygggg.', '.gggggggggg.'],
   'Großhändler': ['............', '...oooooo...', '..oooooooo..', '.oooooooooo.', '..ssssssss..', '..skssssks..', '..ssssssss..', '..ssbbbbss..', '...ssssss...', '..dddddddd..', '.ddddyddddd.', '.dddddddddd.']
 };
 function spriteURL(who) {
@@ -232,13 +234,28 @@ function taskHTML(t) {
     input = `<textarea id="txt" ${done ? 'disabled' : ''} placeholder="Euer Text …">${done && r.payload ? esc(r.payload.text) : ''}</textarea><div class="mute" id="wc"></div>
       <details><summary class="mute">Danach bewerten andere Teams (Checkliste)</summary><ul>${t.checklist.map(c => `<li class="mute">${esc(c)}</li>`).join('')}</ul></details>`;
   }
+  if (t.type === 'interview') {
+    const picked = done ? (r.payload.choice || []).map(Number) : [];
+    input = `<p class="mute">Wählt genau ${t.pick} Fragen.</p>` + t.options.map((o, k) => `<label class="opt ${picked.includes(k) ? 'sel' : ''}"><input type="checkbox" name="o" value="${k}" ${picked.includes(k) ? 'checked' : ''} ${done ? 'disabled' : ''}><span><b class="who">an ${esc(o.who)}:</b> ${esc(o.text)}</span></label>`).join('');
+  }
+  if (t.type === 'order') {
+    if (!done && (!state.order || state.order.task !== t.id)) state.order = { task: t.id, list: t.steps.map((_, i) => i) };
+    const list = done ? r.payload.order.map(Number) : state.order.list;
+    input = list.map((k, pos) => `<div class="step"><div class="pos">${pos + 1}</div><div class="grow">${esc(t.steps[k])}</div>${done ? '' : `<div class="mv"><button class="btn small ghost" data-up="${pos}" ${pos === 0 ? 'disabled' : ''}>▲</button><button class="btn small ghost" data-dn="${pos}" ${pos === list.length - 1 ? 'disabled' : ''}>▼</button></div>`}</div>`).join('');
+  }
   if (t.type === 'gantt') input = ganttHTML(t, done ? r.payload.starts : null);
+  let pre = '';
+  if (t.table) pre += `<div class="tbl"><table class="rank"><tr>${t.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${t.table.rows.map(row => `<tr>${row.map((c, i) => i ? `<td>${esc(c)}</td>` : `<td><b>${esc(c)}</b></td>`).join('')}</tr>`).join('')}</table></div>`;
+  if (t.activities) pre += vorgangslisteHTML(t.activities);
+  if (t.rules) pre += `<div class="rules"><b>Regeln</b><ol>${t.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
   let fb = '';
   if (done) {
     fb = `<div class="feedback">${r.points !== null ? `<div class="points">${String(r.points).replace('.', ',')} / ${t.points} Punkte</div>` : `<div class="points">⏳ ${r.reviews || 0} / ${r.needed} Gutachten</div>`}
+      ${r.extra && r.extra.answers ? `<p><b>Antworten aus dem Interview (für spätere Aufgaben merken!):</b></p>${r.extra.answers.map(a => `<p class="quote">${esc(a)}</p>`).join('')}` : ''}
+      ${r.teacher ? '<p class="mute">Von der Lehrkraft bewertet.</p>' : ''}
       <p>${esc(r.feedback)}</p>${r.solution && r.solution.length ? `<p><b>Lösung:</b><br>${r.solution.map(esc).join('<br>')}</p>` : ''}<p class="mute">Abgegeben von ${esc(r.by)}</p></div>`;
   }
-  return `<div class="box"><h2 class="qtitle">${esc(t.title)}</h2>${sceneHTML(t.scene)}<p><b>${esc(t.question)}</b></p>${input}
+  return `<div class="box"><h2 class="qtitle">${esc(t.title)}</h2>${sceneHTML(t.scene)}<p><b>${esc(t.question)}</b></p>${pre}${input}
     <div id="msg"></div>${fb}
     <div class="row">${done ? '' : `<button class="btn" id="sub">Abgeben (${t.points} P.)</button>`}
     ${done ? '<button class="btn" id="nx">Weiter ▶</button>' : ''}
@@ -246,15 +263,20 @@ function taskHTML(t) {
     ${done ? '' : '<p class="mute">Achtung: Jede Aufgabe kann euer Team nur einmal abgeben – besprecht euch vorher!</p>'}</div>`;
 }
 
+function vorgangslisteHTML(acts) {
+  const succ = a => acts.filter(x => x.pred.includes(a.id)).map(x => x.id).join(', ') || '–';
+  return `<div class="tbl"><b>Vorgangsliste</b><table class="rank vl"><tr><th>Nr.</th><th>Vorgang</th><th>Tage</th><th>Vorgänger</th><th>Nachfolger</th></tr>${acts.map(a => `<tr><td><b>${a.id}</b></td><td>${esc(a.name)}</td><td>${a.dur}</td><td><b>${a.pred.join(', ') || '–'}</b></td><td>${succ(a)}</td></tr>`).join('')}</table><div class="mute" style="font-size:12px">Vorgänger = muss vorher fertig sein · Nachfolger = darf erst danach beginnen</div></div>`;
+}
+
 function ganttHTML(t, fixed) {
   const days = t.deadline + 4;
   const st = fixed || state.gantt || {};
   const end = {}; t.activities.forEach(a => { if (st[a.id] !== undefined) end[a.id] = st[a.id] + a.dur; });
-  let h = `<p class="mute">Tippt in der Zeile unter einem Vorgang auf den Tag, an dem er starten soll. Rote Linie = Eröffnung (Ende Tag ${t.deadline}).</p><div class="gantt"><table><tr>${[...Array(days).keys()].map(d => `<th class="${d === t.deadline - 1 ? 'dl' : ''}">${d}</th>`).join('')}</tr>`;
+  let h = `<p class="mute">Tippt in der Zeile unter einem Vorgang auf den Tag, an dem er starten soll. Rote Balken = Abhängigkeit verletzt. Rote Linie = letzter Arbeitstag vor der Eröffnung.</p><div class="gantt"><table><tr>${[...Array(days).keys()].map(d => `<th class="${d === t.deadline - 1 ? 'dl' : ''}">${d}</th>`).join('')}</tr>`;
   for (const a of t.activities) {
     const s = st[a.id];
     const bad = s !== undefined && a.pred.some(p => end[p] === undefined || s < end[p]);
-    h += `<tr><td class="lbl" colspan="${days}"><b>${a.id}</b> ${esc(a.name)} <span class="mute">(${a.dur} Tage${a.pred.length ? ' · nach ' + a.pred.join(', ') : ''})${s !== undefined ? ` · Tag ${s}–${s + a.dur}` : ''}</span></td></tr><tr>`;
+    h += `<tr><td class="lbl" colspan="${days}"><b>${a.id}</b> ${esc(a.name)} <span class="mute">(${a.dur} Tage${a.pred.length ? ' · nach ' + a.pred.join(', ') : ''})${s !== undefined ? ` · belegt Tag ${s}${a.dur > 1 ? '–' + (s + a.dur - 1) : ''}` : ''}</span></td></tr><tr>`;
     for (let d = 0; d < days; d++) {
       const on = s !== undefined && d >= s && d < s + a.dur;
       h += `<td class="c ${on ? (bad ? 'bad' : 'on') : ''} ${d === t.deadline - 1 ? 'dl' : ''}" data-a="${a.id}" data-d="${d}"></td>`;
@@ -262,7 +284,7 @@ function ganttHTML(t, fixed) {
     h += '</tr>';
   }
   const ends = Object.values(end);
-  h += `</table></div><p id="gend" class="mute">${ends.length === t.activities.length ? `Projektende: Tag ${Math.max(...ends)}` : `${ends.length} von ${t.activities.length} Vorgängen geplant`}</p>`;
+  h += `</table></div><p id="gend" class="mute">${ends.length === t.activities.length ? `Letzter Arbeitstag: Tag ${Math.max(...ends) - 1} (erlaubt bis Tag ${t.deadline - 1})` : `${ends.length} von ${t.activities.length} Vorgängen geplant`}</p>`;
   return h;
 }
 
@@ -270,6 +292,15 @@ function bindTask(t) {
   if ($('#lx')) $('#lx').onclick = () => showLexikon(t.lexikon);
   if ($('#nx')) $('#nx').onclick = () => go('episode', { taskIdx: state.taskIdx + 1 });
   app.querySelectorAll('.opt input').forEach(inp => inp.onchange = () => app.querySelectorAll('.opt').forEach(o => o.classList.toggle('sel', $('input', o).checked)));
+  if (t.type === 'interview' && !t.result) app.querySelectorAll('.opt input').forEach(inp => inp.addEventListener('change', () => {
+    const n = app.querySelectorAll('.opt input:checked').length;
+    if (n > t.pick) { inp.checked = false; inp.closest('.opt').classList.remove('sel'); showErr($('#msg'), new Error(`Nur ${t.pick} Fragen erlaubt – Mario hat keine Zeit!`)); } else $('#msg').innerHTML = '';
+  }));
+  if (t.type === 'order' && !t.result) {
+    const L = state.order.list;
+    app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [L[i - 1], L[i]] = [L[i], L[i - 1]]; render(); });
+    app.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => { const i = +b.dataset.dn; [L[i + 1], L[i]] = [L[i], L[i + 1]]; render(); });
+  }
   if ($('#txt') && !t.result) { const upd = () => { const n = $('#txt').value.split(/\s+/).filter(Boolean).length; $('#wc').textContent = `${n} Wörter (${t.minWords}–${t.maxWords})`; }; $('#txt').oninput = upd; upd(); }
   if (t.type === 'gantt' && !t.result) {
     state.gantt = state.gantt || {};
@@ -279,6 +310,8 @@ function bindTask(t) {
   sub.onclick = async () => {
     let body = {};
     if (t.type === 'mc' || t.type === 'decision') { const c = [...app.querySelectorAll('.opt input:checked')].map(x => Number(x.value)); body.choice = t.multi ? c : c[0]; if (!c.length) return showErr($('#msg'), new Error('Bitte eine Antwort wählen.')); }
+    if (t.type === 'interview') { body.choice = [...app.querySelectorAll('.opt input:checked')].map(x => Number(x.value)); if (body.choice.length !== t.pick) return showErr($('#msg'), new Error(`Bitte genau ${t.pick} Fragen wählen.`)); }
+    if (t.type === 'order') body.order = state.order.list;
     if (t.type === 'match') { body.answers = [...app.querySelectorAll('.match select')].map(s => s.value); if (body.answers.some(a => !a)) return showErr($('#msg'), new Error('Bitte alles zuordnen.')); }
     if (t.type === 'number') body.value = $('#num').value;
     if (t.type === 'text') body.text = $('#txt').value;
@@ -287,7 +320,7 @@ function bindTask(t) {
     sub.disabled = true;
     try {
       const r = await api(`/episode/${state.ep.id}/answer/${t.id}`, body);
-      state.me.team = r.team; state.gantt = null;
+      state.me.team = r.team; state.gantt = null; state.order = null;
       await reloadEpisode(); render();
     } catch (e) { sub.disabled = false; showErr($('#msg'), e); if (e.status === 400 && /schon abgegeben/.test(e.message)) { await reloadEpisode(); render(); } }
   };
@@ -312,7 +345,7 @@ async function renderReviews() {
       };
     });
     const rc = await api('/reviews/received');
-    $('#rc').innerHTML = rc.length ? rc.map(s => `<div class="box"><h3>Ep. ${s.episode}: ${esc(s.title)}</h3>${s.reviews.length ? s.reviews.map((r, k) => `<p><b>Gutachten ${k + 1}:</b> ${r.checks.filter(Boolean).length}/${r.checks.length} erfüllt${r.comment ? ' – „' + esc(r.comment) + '“' : ''}</p><ul>${s.checklist.map((c, i) => `<li class="mute">${r.checks[i] ? '✅' : '❌'} ${esc(c)}</li>`).join('')}</ul>`).join('') : '<p class="mute">Noch keine Gutachten.</p>'}</div>`).join('') : '<p class="mute">Ihr habt noch keine Texte abgegeben.</p>';
+    $('#rc').innerHTML = rc.length ? rc.map(s => `<div class="box"><h3>Ep. ${s.episode}: ${esc(s.title)}</h3>${s.teacher ? `<p><b>Bewertung der Lehrkraft:</b> ${s.teacher.checks.filter(Boolean).length}/${s.teacher.checks.length} erfüllt</p><ul>${s.checklist.map((c, i) => `<li class="mute">${s.teacher.checks[i] ? '✅' : '❌'} ${esc(c)}</li>`).join('')}</ul>` : ''}${s.reviews.length ? s.reviews.map((r, k) => `<p><b>Gutachten ${k + 1}:</b> ${r.checks.filter(Boolean).length}/${r.checks.length} erfüllt${r.comment ? ' – „' + esc(r.comment) + '“' : ''}</p><ul>${s.checklist.map((c, i) => `<li class="mute">${r.checks[i] ? '✅' : '❌'} ${esc(c)}</li>`).join('')}</ul>`).join('') : '<p class="mute">Noch keine Gutachten.</p>'}</div>`).join('') : '<p class="mute">Ihr habt noch keine Texte abgegeben.</p>';
   } catch (e) { showErr($('#rv'), e); }
 }
 
@@ -334,12 +367,17 @@ async function renderRanking() {
 async function loadLex() { if (!state.lexikon) state.lexikon = await api('/lexikon'); return state.lexikon; }
 async function renderLexikon() {
   const lx = await loadLex();
-  app.innerHTML = '<h1>📖 Lexikon</h1>' + Object.values(lx).map(e => `<div class="box"><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></div>`).join('');
+  app.innerHTML = '<h1>📖 Lexikon</h1><div class="box"><b>Inhalt</b><ul class="toc">' + Object.entries(lx).map(([k, e]) => `<li><a href="#lx-${k}">${esc(e.title)}</a> <span class="mute">${esc(e.kapitel || '')}</span></li>`).join('') + '</ul></div>' + Object.entries(lx).map(([k, e]) => `<div class="box" id="lx-${k}">${lexHTML(e)}</div>`).join('');
+}
+function lexHTML(e) {
+  return `<h2>📖 ${esc(e.title)}</h2>${e.kapitel ? `<div class="mute">Kapitel ${esc(e.kapitel)}</div>` : ''}<p><b>${esc(e.kurz || e.text || '')}</b></p>
+    ${(e.abschnitte || []).map(a => `<h3>${esc(a.h)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.liste ? `<ul>${a.liste.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`).join('')}
+    ${e.beispiel ? `<div class="feedback"><b>Beispiel:</b> ${esc(e.beispiel)}</div>` : ''}${e.merke ? `<div class="merke">💡 ${esc(e.merke)}</div>` : ''}`;
 }
 async function showLexikon(key) {
   const lx = await loadLex(); const e = lx[key]; if (!e) return;
   const m = $('#modal');
-  m.innerHTML = `<div class="modal"><div class="box"><h2>📖 ${esc(e.title)}</h2><p>${esc(e.text)}</p><button class="btn" id="mc">Schließen</button></div></div>`;
+  m.innerHTML = `<div class="modal"><div class="box">${lexHTML(e)}<button class="btn" id="mc">Schließen</button></div></div>`;
   $('#mc').onclick = () => m.innerHTML = '';
   $('.modal', m).onclick = ev => { if (ev.target.classList.contains('modal')) m.innerHTML = ''; };
 }

@@ -104,3 +104,22 @@ table.rank td.n { text-align: right; }
 .check input { width: 22px; height: 22px; flex: none; margin: 0; }
 .subtext { white-space: pre-wrap; background: var(--ink); color: #101225; padding: 10px; border: var(--px) solid #0d0f22; }
 .blink { animation: blink 1s steps(2) infinite; } @keyframes blink { 50% { opacity: 0; } }
+.tbl { overflow-x: auto; background: #101225; border: var(--px) solid #0d0f22; padding: 8px; margin: 10px 0; font-size: 13px; }
+.tbl table.rank th, .tbl table.rank td { border-bottom: 1px solid #2a2f5a; vertical-align: top; }
+.rules { background: #24406b; border: var(--px) solid #0d0f22; padding: 8px 10px; margin: 10px 0; font-size: 14px; }
+.rules ol { margin: 6px 0 0; padding-left: 20px; } .rules li { margin: 4px 0; line-height: 1.4; }
+.step { display: flex; gap: 8px; align-items: center; background: #101225; border: var(--px) solid #0d0f22; padding: 8px; margin: 6px 0; }
+.step .pos { width: 32px; height: 32px; flex: none; display: grid; place-items: center; font-weight: 900; background: var(--orange); color: #101225; }
+.step .mv { display: flex; flex-direction: column; } .step .mv .btn { margin: 1px 0; padding: 4px 10px; }
+.quote { background: var(--ink); color: #101225; padding: 8px; margin: 6px 0; border-left: 6px solid var(--orange); }
+b.who { color: var(--yellow); }
+.merke { background: var(--yellow); color: #101225; font-weight: 900; padding: 8px 10px; border: var(--px) solid #0d0f22; margin: 10px 0; }
+.toc { columns: 2; font-size: 14px; } @media (max-width: 500px) { .toc { columns: 1; } }
+.box h3 { color: var(--yellow); margin-top: 14px; }
+.box ul { padding-left: 20px; } .box li { margin: 3px 0; line-height: 1.4; }
+table.vl { font-size: 12px; table-layout: fixed; width: 100%; }
+table.vl th, table.vl td { padding: 4px 3px; word-break: break-word; }
+table.vl th:nth-child(1), table.vl td:nth-child(1) { width: 26px; }
+table.vl th:nth-child(3), table.vl td:nth-child(3) { width: 38px; text-align: center; }
+table.vl th:nth-child(4), table.vl td:nth-child(4), table.vl th:nth-child(5), table.vl td:nth-child(5) { width: 70px; }
+table.vl th { font-size: 10px; }

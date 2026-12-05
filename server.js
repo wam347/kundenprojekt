@@ -10,7 +10,7 @@ const { EPISODES, LEXIKON } = require('./episodes');
 const PORT = process.env.PORT || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'lehrer';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'bitte-aendern';
 const PUBLIC = path.join(__dirname, 'public');
 
 const START_VALUES = { zufriedenheit: 50, kasse: 10000, tage: 0, sterne: 0 };
@@ -18,7 +18,7 @@ const REVIEWS_NEEDED = 2;
 
 // ---------- Datenhaltung ----------
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let db = { classes: [], users: [], teams: [], submissions: [], sessions: {} };
+let db = { classes: [], users: [], teams: [], submissions: [], teachers: [], sessions: {} };
 if (fs.existsSync(DB_FILE)) {
   try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); }
   catch (e) { console.error('db.json defekt, Sicherung angelegt', e); fs.copyFileSync(DB_FILE, DB_FILE + '.broken-' + Date.now()); }
@@ -45,10 +45,27 @@ function checkPw(pw, u) {
 const norm = s => String(s || '').trim().toLowerCase();
 function seedOf(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
+// Erstes Lehrer-Konto (Administrator) und Übernahme alter Klassen
+if (!db.teachers.length) {
+  db.teachers.push(Object.assign({ id: id(), name: 'Administrator', login: 'admin', admin: true, created: Date.now() }, hashPw(ADMIN_PASSWORD)));
+  save();
+}
+const firstAdmin = () => db.teachers.find(t => t.admin);
+for (const c of db.classes) {
+  if (!c.ownerId) { c.ownerId = firstAdmin().id; save(); }
+  if (!c.teacherIds) { c.teacherIds = []; save(); }
+}
+
 // ---------- HTTP-Helfer ----------
 function send(res, status, obj, headers = {}) {
   res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers));
   res.end(JSON.stringify(obj));
+}
+function sendCsv(res, name, header, rows) {
+  const cell = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+  const csv = '﻿' + [header.map(cell).join(';'), ...rows.map(r => r.map(cell).join(';'))].join('\r\n');
+  res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name.replace(/[^\w.-]+/g, '_')}"` });
+  res.end(csv);
 }
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -62,18 +79,22 @@ function cookies(req) {
   (req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1)); });
   return o;
 }
-function newSession(payload) {
+// Schüler- und Lehrer-Sitzung getrennt, damit beides im selben Browser geht
+function newSession(cookieName, payload) {
   const t = crypto.randomBytes(24).toString('hex');
   db.sessions[t] = Object.assign({ exp: Date.now() + 1000 * 60 * 60 * 24 * 60 }, payload);
   save();
-  return t;
+  return { 'Set-Cookie': `${cookieName}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 60}` };
 }
-function sessionOf(req) {
-  const t = cookies(req).sid; const s = t && db.sessions[t];
+function sessionOf(req, cookieName) {
+  const t = cookies(req)[cookieName]; const s = t && db.sessions[t];
   if (!s || s.exp < Date.now()) return null;
   return s;
 }
-const cookieHdr = t => ({ 'Set-Cookie': `sid=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 60}` });
+function endSession(req, res, cookieName) {
+  const t = cookies(req)[cookieName]; if (t) { delete db.sessions[t]; save(); }
+  return send(res, 200, { ok: true }, { 'Set-Cookie': `${cookieName}=; Path=/; Max-Age=0` });
+}
 
 // ---------- Spiellogik ----------
 const userName = u => `${u.first} ${u.last.charAt(0)}.`;
@@ -83,25 +104,36 @@ const episodeOf = epId => EPISODES.find(e => e.id === epId);
 function taskFor(team, ep, task) {
   // Varianten und Zahlen je Team (gleicher Seed = gleiche Aufgabe für alle Teammitglieder)
   const seed = seedOf(team.id + ':' + ep.id + ':' + task.id);
-  if (task.variants) { const v = task.variants[seed % task.variants.length]; return Object.assign({}, task, v, { variants: undefined }); }
-  if (task.generate) return Object.assign({}, task, task.generate(seed));
-  return task;
+  let t = task;
+  if (task.variants) { const v = task.variants[seed % task.variants.length]; t = Object.assign({}, task, v, { variants: undefined }); }
+  if (task.generate) t = Object.assign({}, task, task.generate(seed));
+  if (t.type === 'order') {
+    // gemischte Reihenfolge je Team, nie schon richtig sortiert
+    const idx = t.steps.map((_, i) => i); let r = seed || 1;
+    for (let i = idx.length - 1; i > 0; i--) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; const j = r % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    if (idx.every((v, i) => v === i)) idx.reverse();
+    t = Object.assign({}, t, { shuffled: idx });
+  }
+  return t;
 }
 
 // Aufgaben ohne Lösungen an den Browser
 function publicTask(t) {
-  const p = { id: t.id, type: t.type, title: t.title, scene: t.scene, question: t.question, points: t.points, lexikon: t.lexikon };
+  const p = { id: t.id, type: t.type, title: t.title, scene: t.scene, question: t.question, points: t.points, lexikon: t.lexikon, info: t.info, rules: t.rules };
+  if (t.activities) p.activities = t.activities;
+  if (t.deadline) p.deadline = t.deadline;
+  if (t.table) p.table = t.table;
   if (t.type === 'mc' || t.type === 'decision') { p.multi = !!t.multi; p.options = t.options.map(o => ({ text: o.text })); }
+  if (t.type === 'interview') { p.pick = t.pick; p.options = t.options.map(o => ({ text: o.text, who: o.who })); }
+  if (t.type === 'order') { p.steps = t.shuffled.map(i => t.steps[i]); }
   if (t.type === 'match') { p.categories = t.categories; p.items = t.items.map(i => i.text); }
   if (t.type === 'number') { p.unit = t.unit; p.hint = t.hint; }
   if (t.type === 'text') { p.minWords = t.minWords; p.maxWords = t.maxWords; p.checklist = t.checklist; }
-  if (t.type === 'gantt') { p.activities = t.activities; p.deadline = t.deadline; }
   return p;
 }
 
 function evaluate(t, payload) {
-  // Rückgabe: { points, ratio, feedback, effects, solution }
-  const max = t.points;
+  // Rückgabe: { ratio, feedback, effects?, solution }
   if (t.type === 'mc') {
     const picked = (Array.isArray(payload.choice) ? payload.choice : [payload.choice]).map(Number).filter(n => n >= 0 && n < t.options.length);
     if (!picked.length) throw new Error('Bitte eine Antwort wählen.');
@@ -120,6 +152,22 @@ function evaluate(t, payload) {
     const o = t.options[i]; if (!o) throw new Error('Bitte eine Entscheidung wählen.');
     return { ratio: o.score, feedback: [o.feedback, t.explain].filter(Boolean).join(' '), effects: o.effects || {}, solution: [t.options.reduce((a, b) => b.score > a.score ? b : a).text] };
   }
+  if (t.type === 'interview') {
+    const picked = [...new Set((payload.choice || []).map(Number))].filter(n => n >= 0 && n < t.options.length);
+    if (picked.length !== t.pick) throw new Error(`Bitte genau ${t.pick} Fragen auswählen.`);
+    const best = t.options.map(o => o.score).sort((a, b) => b - a).slice(0, t.pick).reduce((a, b) => a + b, 0);
+    const got = picked.reduce((n, i) => n + t.options[i].score, 0);
+    const answers = picked.map(i => `${t.options[i].who}: „${t.options[i].reply}“`);
+    return { ratio: Math.max(0, got / best), feedback: t.explain || '', solution: t.options.filter(o => o.score >= 2).map(o => o.text), extra: { answers } };
+  }
+  if (t.type === 'order') {
+    // payload.order = Indizes in der angezeigten (gemischten) Reihenfolge → in Original-Indizes umrechnen
+    const ord = (payload.order || []).map(Number);
+    if (ord.length !== t.steps.length || new Set(ord).size !== t.steps.length) throw new Error('Bitte alle Schritte in eine Reihenfolge bringen.');
+    const orig = ord.map(i => t.shuffled[i]);
+    const right = orig.filter((o, pos) => o === pos).length;
+    return { ratio: right / t.steps.length, feedback: t.explain || '', solution: t.steps.map((s, i) => `${i + 1}. ${s}`) };
+  }
   if (t.type === 'match') {
     const ans = payload.answers || [];
     let right = 0;
@@ -127,7 +175,7 @@ function evaluate(t, payload) {
     return { ratio: right / t.items.length, feedback: t.explain || '', solution: t.items.map(it => `${it.text} → ${it.answer}`) };
   }
   if (t.type === 'number') {
-    const v = Number(String(payload.value).replace(',', '.'));
+    const v = Number(String(payload.value).replace(/\s/g, '').replace(',', '.'));
     if (!isFinite(v)) throw new Error('Bitte eine Zahl eingeben.');
     const ok = Math.abs(v - t.answer) <= (t.tolerance || 0);
     return { ratio: ok ? 1 : 0, feedback: t.explain || '', solution: [`${String(t.answer).replace('.', ',')} ${t.unit || ''}`.trim()] };
@@ -137,29 +185,39 @@ function evaluate(t, payload) {
     const acts = t.activities;
     let depOk = 0, depAll = 0; const end = {};
     for (const a of acts) {
-      const s = Number(starts[a.id]); if (!Number.isInteger(s) || s < 0) throw new Error(`Startag für ${a.id} fehlt.`);
+      const s = Number(starts[a.id]); if (!Number.isInteger(s) || s < 0) throw new Error(`Starttag für ${a.id} fehlt.`);
       end[a.id] = s + a.dur;
     }
     for (const a of acts) for (const p of a.pred) { depAll++; if (Number(starts[a.id]) >= end[p]) depOk++; }
     const projEnd = Math.max(...Object.values(end));
     const depRatio = depAll ? depOk / depAll : 1;
     const late = Math.max(0, projEnd - t.deadline);
-    const ratio = Math.max(0, depRatio - (depRatio === 1 ? late * 0.1 : 0.3) );
+    const ratio = Math.max(0, depRatio === 1 ? 1 - late * 0.1 : depRatio - 0.3);
     const tage = depRatio < 1 ? 5 : late;
-    return { ratio, effects: { tage }, feedback: `Projektende: Tag ${projEnd} (Eröffnung geplant: Tag ${t.deadline}). Abhängigkeiten eingehalten: ${depOk} von ${depAll}. ${t.explain || ''}`, solution: t.solution, extra: { projEnd } };
+    return { ratio, effects: { tage }, feedback: `Letzter Arbeitstag in eurem Plan: Tag ${projEnd - 1} (spätestens erlaubt: Tag ${t.deadline - 1}). Abhängigkeiten eingehalten: ${depOk} von ${depAll}. ${t.explain || ''}`, solution: t.solution };
   }
   throw new Error('Unbekannter Aufgabentyp');
 }
 
+function textRatio(s) {
+  if (!s) return null;
+  if (typeof s.teacherRatio === 'number') return s.teacherRatio;
+  if (s.reviews.length < REVIEWS_NEEDED) return null;
+  const rs = s.reviews.slice(0, REVIEWS_NEEDED);
+  return rs.reduce((n, r) => n + r.ratio, 0) / rs.length;
+}
+function answerRatio(t, a) {
+  if (!a) return undefined;
+  if (t.type === 'text') return textRatio(db.submissions.find(x => x.id === a.submissionId));
+  return a.ratio;
+}
 function computeValues(team) {
   const v = Object.assign({}, START_VALUES);
-  let reviewStars = 0;
   for (const ep of EPISODES) {
     const pr = team.progress[ep.id]; if (!pr) continue;
     for (const [tid, a] of Object.entries(pr.answers)) {
       const t = ep.tasks.find(x => x.id === tid); if (!t) continue;
-      let ratio = a.ratio;
-      if (t.type === 'text') { const s = db.submissions.find(x => x.id === a.submissionId); ratio = textRatio(s); if (ratio === null) continue; }
+      const ratio = answerRatio(t, a); if (ratio === null || ratio === undefined) continue;
       const eff = a.effects || {};
       v.zufriedenheit += eff.zufriedenheit !== undefined ? eff.zufriedenheit : (ratio >= 0.8 ? 4 : ratio < 0.5 ? -4 : 0);
       v.kasse += eff.kasse || 0;
@@ -167,26 +225,23 @@ function computeValues(team) {
     }
     if (pr.done) v.kasse += Math.round(ep.revenue * episodeRatio(team, ep));
   }
-  reviewStars = db.submissions.reduce((n, s) => n + s.reviews.filter(r => r.teamId === team.id).length, 0) * 0.1;
+  const reviewStars = db.submissions.reduce((n, s) => n + s.reviews.filter(r => r.teamId === team.id).length, 0) * 0.1;
   v.zufriedenheit = Math.max(0, Math.min(100, v.zufriedenheit));
   const epStars = EPISODES.reduce((n, ep) => n + (team.progress[ep.id] && team.progress[ep.id].done ? Math.round(episodeRatio(team, ep) * 3 * 2) / 2 : 0), 0);
   v.sterne = Math.round((epStars + reviewStars) * 10) / 10;
   return v;
 }
-function textRatio(s) {
-  if (!s || s.reviews.length < REVIEWS_NEEDED) return null;
-  const rs = s.reviews.slice(0, REVIEWS_NEEDED);
-  return rs.reduce((n, r) => n + r.ratio, 0) / rs.length;
-}
 function episodeScore(team, ep) {
-  const pr = team.progress[ep.id]; if (!pr) return { points: 0, max: ep.tasks.reduce((n, t) => n + t.points, 0), pending: 0 };
+  const max = ep.tasks.reduce((n, t) => n + t.points, 0);
+  const pr = team.progress[ep.id]; if (!pr) return { points: 0, max, pending: 0 };
   let points = 0, pending = 0;
   for (const t of ep.tasks) {
     const a = pr.answers[t.id]; if (!a) continue;
-    if (t.type === 'text') { const r = textRatio(db.submissions.find(x => x.id === a.submissionId)); if (r === null) { pending += t.points; continue; } points += r * t.points; }
-    else points += a.ratio * t.points;
+    const r = answerRatio(t, a);
+    if (r === null) { pending += t.points; continue; }
+    points += r * t.points;
   }
-  return { points: Math.round(points * 10) / 10, max: ep.tasks.reduce((n, t) => n + t.points, 0), pending };
+  return { points: Math.round(points * 10) / 10, max, pending };
 }
 const episodeRatio = (team, ep) => { const s = episodeScore(team, ep); return s.max ? s.points / s.max : 0; };
 
@@ -216,7 +271,7 @@ function teamView(team, withMembers = true) {
 function ranking(classId) {
   const teams = db.teams.filter(t => t.classId === classId);
   const eps = EPISODES.filter(e => e.ready).map(ep => {
-    const done = teams.filter(t => t.progress[ep.id] && t.progress[ep.id].done).map(t => ({ team: t.name, color: t.color, points: episodeScore(t, ep).points, max: episodeScore(t, ep).max })).sort((a, b) => b.points - a.points);
+    const done = teams.filter(t => t.progress[ep.id] && t.progress[ep.id].done).map(t => { const s = episodeScore(t, ep); return { team: t.name, color: t.color, points: s.points, max: s.max }; }).sort((a, b) => b.points - a.points);
     return { id: ep.id, nr: ep.nr, title: ep.title, done };
   });
   const total = teams.map(t => { const v = computeValues(t); return { team: t.name, color: t.color, sterne: v.sterne, zufriedenheit: v.zufriedenheit, kasse: v.kasse, tage: v.tage, filialen: 1 + EPISODES.filter(e => t.progress[e.id] && t.progress[e.id].done).length }; })
@@ -224,13 +279,241 @@ function ranking(classId) {
   return { episodes: eps, total };
 }
 
-// ---------- API ----------
+// ---------- Auswertung für Lehrkräfte ----------
+function classReport(cls) {
+  const teams = db.teams.filter(t => t.classId === cls.id);
+  const users = db.users.filter(u => u.classId === cls.id);
+  const episodes = EPISODES.filter(e => e.ready).map(ep => ({
+    id: ep.id, nr: ep.nr, title: ep.title, kapitel: ep.kapitel,
+    tasks: ep.tasks.map(t => {
+      const rs = teams.map(tm => answerRatio(t, tm.progress[ep.id] && tm.progress[ep.id].answers[t.id])).filter(r => typeof r === 'number');
+      return { id: t.id, title: t.title, type: t.type, points: t.points, avg: rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length * 100) : null, n: rs.length };
+    })
+  }));
+  const matrix = teams.map(tm => ({
+    id: tm.id, name: tm.name, color: tm.color, code: tm.code,
+    members: users.filter(u => u.teamId === tm.id).map(u => `${u.first} ${u.last}`),
+    values: computeValues(tm),
+    episodes: episodes.map(e => {
+      const ep = episodeOf(e.id); const pr = tm.progress[ep.id];
+      return { id: ep.id, score: episodeScore(tm, ep), done: !!(pr && pr.done), cells: ep.tasks.map(t => { const a = pr && pr.answers[t.id]; if (!a) return null; const r = answerRatio(t, a); return r === null ? 'wait' : Math.round(r * 100); }) };
+    })
+  }));
+  const students = users.map(u => {
+    let abgaben = 0, gutachten = 0;
+    for (const tm of teams) for (const pr of Object.values(tm.progress)) for (const a of Object.values(pr.answers)) if (a.byId === u.id) abgaben++;
+    for (const s of db.submissions) gutachten += s.reviews.filter(r => r.byId === u.id).length;
+    const tm = teamOf(u);
+    return { id: u.id, name: `${u.first} ${u.last}`, login: u.login, team: tm ? tm.name : '–', abgaben, gutachten, created: u.created };
+  });
+  return { class: classInfo(cls), episodes, matrix, students, ranking: ranking(cls.id) };
+}
+function classInfo(c) {
+  const owner = db.teachers.find(t => t.id === c.ownerId);
+  return { id: c.id, name: c.name, year: c.year, code: c.code, owner: owner ? owner.name : '?', ownerId: c.ownerId, teacherIds: c.teacherIds || [],
+    teachers: (c.teacherIds || []).map(tid => (db.teachers.find(t => t.id === tid) || {}).name).filter(Boolean),
+    users: db.users.filter(u => u.classId === c.id).length, teams: db.teams.filter(t => t.classId === c.id).length };
+}
+function teamDetail(tm) {
+  return {
+    team: { id: tm.id, name: tm.name, color: tm.color, code: tm.code, members: db.users.filter(u => u.teamId === tm.id).map(u => `${u.first} ${u.last}`), values: computeValues(tm) },
+    episodes: EPISODES.filter(e => e.ready).map(ep => {
+      const pr = tm.progress[ep.id] || { answers: {} };
+      return { id: ep.id, nr: ep.nr, title: ep.title, score: episodeScore(tm, ep), tasks: ep.tasks.map(base => {
+        const t = taskFor(tm, ep, base); const a = pr.answers[base.id];
+        const out = { id: base.id, title: t.title, type: t.type, points: t.points, question: t.question };
+        if (!a) return out;
+        const r = answerRatio(t, a);
+        out.answer = { ratio: r, points: r === null ? null : Math.round(r * t.points * 10) / 10, by: a.by, at: a.at, given: describeAnswer(t, a), solution: a.solution, feedback: a.feedback };
+        if (t.type === 'text') {
+          const s = db.submissions.find(x => x.id === a.submissionId);
+          if (s) out.answer.submission = { id: s.id, text: s.text, checklist: t.checklist, teacherRatio: s.teacherRatio, teacherChecks: s.teacherChecks, reviews: s.reviews.map(rv => ({ team: (db.teams.find(x => x.id === rv.teamId) || {}).name, by: rv.by, checks: rv.checks, comment: rv.comment })) };
+        }
+        return out;
+      }) };
+    })
+  };
+}
+function describeAnswer(t, a) {
+  const p = a.payload || {};
+  try {
+    if (t.type === 'mc' || t.type === 'decision') return [].concat(p.choice).map(i => t.options[i] && t.options[i].text).filter(Boolean);
+    if (t.type === 'interview') return (p.choice || []).map(i => t.options[i] && `${t.options[i].who}: ${t.options[i].text}`);
+    if (t.type === 'order') return (p.order || []).map((i, k) => `${k + 1}. ${t.steps[t.shuffled[i]]}`);
+    if (t.type === 'match') return t.items.map((it, i) => `${it.text} → ${(p.answers || [])[i] || '–'}${(p.answers || [])[i] === it.answer ? ' ✓' : ' ✗'}`);
+    if (t.type === 'number') return [`${p.value} ${t.unit || ''}`];
+    if (t.type === 'gantt') return t.activities.map(x => `${x.id}: Tag ${p.starts[x.id]}–${p.starts[x.id] + x.dur - 1}`);
+    if (t.type === 'text') return [];
+  } catch (e) { /* ignorieren */ }
+  return [JSON.stringify(p)];
+}
+function resultRows(cls) {
+  const rows = [];
+  for (const tm of db.teams.filter(t => t.classId === cls.id)) {
+    const members = db.users.filter(u => u.teamId === tm.id).map(u => `${u.first} ${u.last}`).join(', ');
+    for (const ep of EPISODES.filter(e => e.ready)) {
+      const pr = tm.progress[ep.id];
+      for (const base of ep.tasks) {
+        const a = pr && pr.answers[base.id]; const r = a ? answerRatio(base, a) : undefined;
+        rows.push([tm.name, members, ep.nr, base.title, base.points, a ? (r === null ? 'in Begutachtung' : String(Math.round(r * base.points * 10) / 10).replace('.', ',')) : '', a ? a.by : '', a ? new Date(a.at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) : '']);
+      }
+    }
+  }
+  return rows;
+}
+
+// ---------- API: Lehrkräfte ----------
+async function teacherApi(req, res, p, m) {
+  if (p === '/t/login' && m === 'POST') {
+    const b = await readBody(req);
+    const t = db.teachers.find(x => x.login === norm(b.login));
+    if (!t || !checkPw(String(b.password || ''), t)) return send(res, 400, { error: 'Benutzername oder Passwort falsch.' });
+    return send(res, 200, { ok: true }, newSession('tsid', { teacherId: t.id }));
+  }
+  if (p === '/t/logout' && m === 'POST') return endSession(req, res, 'tsid');
+  const s = sessionOf(req, 'tsid');
+  const me = s && db.teachers.find(t => t.id === s.teacherId);
+  if (!me) return send(res, 401, { error: 'Bitte als Lehrkraft anmelden.' });
+  const visible = c => me.admin || c.ownerId === me.id || (c.teacherIds || []).includes(me.id);
+  const canManage = c => me.admin || c.ownerId === me.id;
+
+  if (p === '/t/me') return send(res, 200, { id: me.id, name: me.name, login: me.login, admin: !!me.admin, defaultPw: me.login === 'admin' && checkPw(ADMIN_PASSWORD, me) && ADMIN_PASSWORD === 'bitte-aendern' });
+  if (p === '/t/password' && m === 'POST') {
+    const b = await readBody(req);
+    if (!checkPw(String(b.old || ''), me)) return send(res, 400, { error: 'Altes Passwort stimmt nicht.' });
+    if (String(b.new || '').length < 6) return send(res, 400, { error: 'Neues Passwort ab 6 Zeichen.' });
+    Object.assign(me, hashPw(String(b.new))); save();
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/t/teachers' && m === 'GET') return send(res, 200, db.teachers.map(t => ({ id: t.id, name: t.name, login: me.admin ? t.login : undefined, admin: !!t.admin, classes: db.classes.filter(c => c.ownerId === t.id).length })));
+  if (p === '/t/teachers' && m === 'POST') {
+    if (!me.admin) return send(res, 403, { error: 'Nur Administratoren legen Lehrkräfte an.' });
+    const b = await readBody(req);
+    const name = String(b.name || '').trim(), login = norm(b.login), pw = String(b.password || '');
+    if (!name || login.length < 2 || pw.length < 6) return send(res, 400, { error: 'Name, Benutzername (ab 2) und Passwort (ab 6 Zeichen) angeben.' });
+    if (db.teachers.some(t => t.login === login)) return send(res, 400, { error: 'Diesen Benutzernamen gibt es schon.' });
+    if (db.teachers.some(t => norm(t.name) === norm(name))) return send(res, 400, { error: 'Eine Lehrkraft mit diesem Namen gibt es schon.' });
+    db.teachers.push(Object.assign({ id: id(), name, login, admin: !!b.admin, created: Date.now() }, hashPw(pw))); save();
+    return send(res, 200, { ok: true });
+  }
+  let mm = p.match(/^\/t\/teachers\/(\w+)\/(password|delete|admin)$/);
+  if (mm && m === 'POST') {
+    if (!me.admin) return send(res, 403, { error: 'Nur für Administratoren.' });
+    const t = db.teachers.find(x => x.id === mm[1]); if (!t) return send(res, 404, { error: 'Lehrkraft nicht gefunden.' });
+    const b = await readBody(req);
+    if (mm[2] === 'password') { if (String(b.password || '').length < 6) return send(res, 400, { error: 'Passwort ab 6 Zeichen.' }); Object.assign(t, hashPw(String(b.password))); }
+    if (mm[2] === 'admin') { if (t.id === me.id) return send(res, 400, { error: 'Eigene Rechte nicht änderbar.' }); t.admin = !t.admin; }
+    if (mm[2] === 'delete') {
+      if (t.id === me.id) return send(res, 400, { error: 'Du kannst dich nicht selbst löschen.' });
+      db.classes.forEach(c => { if (c.ownerId === t.id) c.ownerId = me.id; c.teacherIds = (c.teacherIds || []).filter(x => x !== t.id); });
+      db.teachers = db.teachers.filter(x => x.id !== t.id);
+      for (const [k, v] of Object.entries(db.sessions)) if (v.teacherId === t.id) delete db.sessions[k];
+    }
+    save(); return send(res, 200, { ok: true });
+  }
+
+  if (p === '/t/classes' && m === 'GET') return send(res, 200, db.classes.filter(visible).map(classInfo));
+  if (p === '/t/classes' && m === 'POST') {
+    const b = await readBody(req);
+    const name = String(b.name || '').trim(), year = String(b.year || '').trim();
+    if (!name || !/^\d{4}\/\d{4}$/.test(year)) return send(res, 400, { error: 'Klassenname und Schuljahr (z. B. 2026/2027) angeben.' });
+    if (db.classes.some(c => norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es in dem Schuljahr schon. Lass dich von der anlegenden Lehrkraft als Berechtigte eintragen.' });
+    const c = { id: id(), name, year, code: code(), ownerId: me.id, teacherIds: [] }; db.classes.push(c); save();
+    return send(res, 200, classInfo(c));
+  }
+
+  mm = p.match(/^\/t\/class\/(\w+)(?:\/(.+))?$/);
+  if (!mm) return send(res, 404, { error: 'Unbekannte Anfrage.' });
+  const cls = db.classes.find(c => c.id === mm[1]);
+  if (!cls || !visible(cls)) return send(res, 404, { error: 'Klasse nicht gefunden.' });
+  const sub = mm[2] || '';
+
+  if (!sub && m === 'GET') return send(res, 200, classReport(cls));
+  if (sub === 'teachers' && m === 'POST') {
+    if (!canManage(cls)) return send(res, 403, { error: 'Nur die anlegende Lehrkraft kann Berechtigte ändern.' });
+    const b = await readBody(req);
+    cls.teacherIds = [...new Set((b.teacherIds || []).filter(tid => tid !== cls.ownerId && db.teachers.some(t => t.id === tid)))]; save();
+    return send(res, 200, classInfo(cls));
+  }
+  if (sub === 'rename' && m === 'POST') {
+    if (!canManage(cls)) return send(res, 403, { error: 'Keine Berechtigung.' });
+    const b = await readBody(req); const name = String(b.name || '').trim(), year = String(b.year || cls.year).trim();
+    if (!name) return send(res, 400, { error: 'Name fehlt.' });
+    if (db.classes.some(c => c.id !== cls.id && norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es schon.' });
+    cls.name = name; cls.year = year; save(); return send(res, 200, classInfo(cls));
+  }
+  if (sub === 'newcode' && m === 'POST') { cls.code = code(); save(); return send(res, 200, classInfo(cls)); }
+  if (sub === 'delete' && m === 'POST') {
+    if (!canManage(cls)) return send(res, 403, { error: 'Keine Berechtigung.' });
+    const tIds = db.teams.filter(t => t.classId === cls.id).map(t => t.id);
+    db.submissions = db.submissions.filter(s => s.classId !== cls.id);
+    db.teams = db.teams.filter(t => t.classId !== cls.id);
+    const uIds = db.users.filter(u => u.classId === cls.id).map(u => u.id);
+    db.users = db.users.filter(u => u.classId !== cls.id);
+    for (const [k, v] of Object.entries(db.sessions)) if (uIds.includes(v.userId)) delete db.sessions[k];
+    db.classes = db.classes.filter(c => c.id !== cls.id); save();
+    return send(res, 200, { ok: true, removedTeams: tIds.length });
+  }
+  if (sub === 'export/results') return sendCsv(res, `ergebnisse-${cls.name}.csv`, ['Firma', 'Mitglieder', 'Episode', 'Aufgabe', 'Max. Punkte', 'Punkte', 'Abgegeben von', 'Zeitpunkt'], resultRows(cls));
+  if (sub === 'export/texts') {
+    const rows = db.submissions.filter(sb => sb.classId === cls.id).map(sb => {
+      const t = db.teams.find(x => x.id === sb.teamId); const ep = episodeOf(sb.ep); const task = ep && ep.tasks.find(x => x.id === sb.taskId);
+      const r = textRatio(sb);
+      return [t ? t.name : '?', ep ? ep.nr : '?', task ? task.title : sb.taskId, sb.text, sb.reviews.length, typeof sb.teacherRatio === 'number' ? 'Lehrkraft' : 'Gutachten', r === null ? '' : String(Math.round(r * task.points * 10) / 10).replace('.', ','), new Date(sb.at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin' })];
+    });
+    return sendCsv(res, `freitexte-${cls.name}.csv`, ['Firma', 'Episode', 'Aufgabe', 'Text', 'Gutachten', 'Bewertet durch', 'Punkte', 'Abgegeben'], rows);
+  }
+  let m2 = sub.match(/^team\/(\w+)(?:\/(reset|delete))?$/);
+  if (m2) {
+    const tm = db.teams.find(t => t.id === m2[1] && t.classId === cls.id); if (!tm) return send(res, 404, { error: 'Firma nicht gefunden.' });
+    if (!m2[2] && m === 'GET') return send(res, 200, teamDetail(tm));
+    if (m2[2] === 'reset' && m === 'POST') {
+      const b = await readBody(req); const pr = tm.progress[b.ep];
+      if (!pr || !pr.answers[b.task]) return send(res, 400, { error: 'Keine Abgabe vorhanden.' });
+      const a = pr.answers[b.task];
+      if (a.submissionId) db.submissions = db.submissions.filter(s => s.id !== a.submissionId);
+      delete pr.answers[b.task]; pr.done = false; delete pr.doneAt; save();
+      return send(res, 200, { ok: true });
+    }
+    if (m2[2] === 'delete' && m === 'POST') {
+      db.users.forEach(u => { if (u.teamId === tm.id) u.teamId = null; });
+      db.submissions = db.submissions.filter(s => s.teamId !== tm.id);
+      db.submissions.forEach(s => { s.reviews = s.reviews.filter(r => r.teamId !== tm.id); });
+      db.teams = db.teams.filter(t => t.id !== tm.id); save();
+      return send(res, 200, { ok: true });
+    }
+  }
+  m2 = sub.match(/^submission\/(\w+)\/grade$/);
+  if (m2 && m === 'POST') {
+    const sb = db.submissions.find(s => s.id === m2[1] && s.classId === cls.id); if (!sb) return send(res, 404, { error: 'Abgabe nicht gefunden.' });
+    const b = await readBody(req);
+    if (b.clear) { delete sb.teacherRatio; delete sb.teacherChecks; }
+    else {
+      const task = episodeOf(sb.ep).tasks.find(x => x.id === sb.taskId);
+      const checks = task.checklist.map((_, i) => !!(b.checks && b.checks[i]));
+      sb.teacherChecks = checks; sb.teacherRatio = checks.filter(Boolean).length / checks.length; sb.teacherBy = me.name;
+    }
+    save(); return send(res, 200, { ok: true });
+  }
+  m2 = sub.match(/^user\/(\w+)\/(password|kick|delete)$/);
+  if (m2 && m === 'POST') {
+    const u = db.users.find(x => x.id === m2[1] && x.classId === cls.id); if (!u) return send(res, 404, { error: 'Schüler nicht gefunden.' });
+    const b = await readBody(req);
+    if (m2[2] === 'password') { if (String(b.password || '').length < 4) return send(res, 400, { error: 'Passwort ab 4 Zeichen.' }); Object.assign(u, hashPw(String(b.password))); }
+    if (m2[2] === 'kick') u.teamId = null;
+    if (m2[2] === 'delete') { db.users = db.users.filter(x => x.id !== u.id); for (const [k, v] of Object.entries(db.sessions)) if (v.userId === u.id) delete db.sessions[k]; }
+    save(); return send(res, 200, { ok: true });
+  }
+  return send(res, 404, { error: 'Unbekannte Anfrage.' });
+}
+
+// ---------- API: Schüler ----------
 async function api(req, res, url) {
   const p = url.pathname.replace(/^\/api/, '');
   const m = req.method;
-  const s = sessionOf(req);
+  if (p.startsWith('/t/')) return teacherApi(req, res, p, m);
+  const s = sessionOf(req, 'sid');
   const user = s && s.userId ? db.users.find(u => u.id === s.userId) : null;
-  const isAdmin = s && s.admin;
 
   if (p === '/register' && m === 'POST') {
     const b = await readBody(req);
@@ -242,56 +525,17 @@ async function api(req, res, url) {
     if (db.users.some(u => u.classId === cls.id && norm(u.first) === norm(first) && norm(u.last) === norm(last))) return send(res, 400, { error: 'Diese Person ist in der Klasse schon registriert. Bitte anmelden.' });
     const u = Object.assign({ id: id(), first, last, login, classId: cls.id, teamId: null, created: Date.now() }, hashPw(pw));
     db.users.push(u); save();
-    return send(res, 200, { ok: true }, cookieHdr(newSession({ userId: u.id })));
+    return send(res, 200, { ok: true }, newSession('sid', { userId: u.id }));
   }
   if (p === '/login' && m === 'POST') {
     const b = await readBody(req);
     const u = db.users.find(x => x.login === norm(b.login));
     if (!u || !checkPw(String(b.password || ''), u)) return send(res, 400, { error: 'Benutzername oder Passwort falsch.' });
-    return send(res, 200, { ok: true }, cookieHdr(newSession({ userId: u.id })));
+    return send(res, 200, { ok: true }, newSession('sid', { userId: u.id }));
   }
-  if (p === '/logout' && m === 'POST') {
-    const t = cookies(req).sid; if (t) { delete db.sessions[t]; save(); }
-    return send(res, 200, { ok: true }, { 'Set-Cookie': 'sid=; Path=/; Max-Age=0' });
-  }
-  if (p === '/admin/login' && m === 'POST') {
-    const b = await readBody(req);
-    if (String(b.password || '') !== ADMIN_PASSWORD) return send(res, 400, { error: 'Falsches Lehrerpasswort.' });
-    return send(res, 200, { ok: true }, cookieHdr(newSession({ admin: true })));
-  }
+  if (p === '/logout' && m === 'POST') return endSession(req, res, 'sid');
   if (p === '/lexikon') return send(res, 200, LEXIKON);
 
-  // ---- Lehrkraft ----
-  if (p.startsWith('/admin/')) {
-    if (!isAdmin) return send(res, 401, { error: 'Nicht angemeldet.' });
-    if (p === '/admin/classes' && m === 'GET') return send(res, 200, db.classes.map(c => ({ ...c, users: db.users.filter(u => u.classId === c.id).length, teams: db.teams.filter(t => t.classId === c.id).length })));
-    if (p === '/admin/classes' && m === 'POST') {
-      const b = await readBody(req);
-      const name = String(b.name || '').trim(), year = String(b.year || '').trim();
-      if (!name || !year) return send(res, 400, { error: 'Klassenname und Schuljahr angeben.' });
-      if (db.classes.some(c => norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es in dem Schuljahr schon.' });
-      const c = { id: id(), name, year, code: code() }; db.classes.push(c); save();
-      return send(res, 200, c);
-    }
-    const mm = p.match(/^\/admin\/class\/([a-f0-9]+)(\/export)?$/);
-    if (mm) {
-      const c = db.classes.find(x => x.id === mm[1]); if (!c) return send(res, 404, { error: 'Klasse nicht gefunden' });
-      if (mm[2]) {
-        const rows = db.submissions.filter(sb => sb.classId === c.id).map(sb => {
-          const t = db.teams.find(x => x.id === sb.teamId); const ep = episodeOf(sb.ep); const task = ep && ep.tasks.find(x => x.id === sb.taskId);
-          const r = textRatio(sb);
-          return { team: t ? t.name : '?', episode: ep ? ep.nr : '?', aufgabe: task ? task.title : sb.taskId, text: sb.text, bewertungen: sb.reviews.length, punkte: r === null ? '' : Math.round(r * task.points * 10) / 10, abgegeben: new Date(sb.at).toLocaleString('de-DE') };
-        });
-        const csv = '﻿' + ['Team;Episode;Aufgabe;Text;Bewertungen;Punkte;Abgegeben', ...rows.map(r => [r.team, r.episode, r.aufgabe, r.text, r.bewertungen, r.punkte, r.abgegeben].map(x => '"' + String(x).replace(/"/g, '""') + '"').join(';'))].join('\r\n');
-        res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="freitexte-${c.name}.csv"` });
-        return res.end(csv);
-      }
-      return send(res, 200, { class: c, users: db.users.filter(u => u.classId === c.id).map(u => ({ name: `${u.first} ${u.last}`, login: u.login, team: (teamOf(u) || {}).name || '–' })), teams: db.teams.filter(t => t.classId === c.id).map(t => teamView(t)), ranking: ranking(c.id) });
-    }
-    return send(res, 404, { error: 'unbekannt' });
-  }
-
-  // ---- Schüler ----
   if (!user) return send(res, 401, { error: 'Bitte anmelden.' });
   const cls = db.classes.find(c => c.id === user.classId);
   let team = teamOf(user);
@@ -334,8 +578,9 @@ async function api(req, res, url) {
       const tt = taskFor(team, ep, t); const a = pr.answers[t.id];
       const pub = publicTask(tt);
       if (a) {
-        pub.result = { ratio: a.ratio, points: a.ratio !== null ? Math.round(a.ratio * t.points * 10) / 10 : null, feedback: a.feedback, solution: a.solution, payload: a.payload, by: a.by };
-        if (t.type === 'text') { const sb = db.submissions.find(x => x.id === a.submissionId); const r = textRatio(sb); pub.result.ratio = r; pub.result.points = r === null ? null : Math.round(r * t.points * 10) / 10; pub.result.reviews = sb ? sb.reviews.length : 0; pub.result.needed = REVIEWS_NEEDED; }
+        const r = answerRatio(tt, a);
+        pub.result = { ratio: r, points: r === null ? null : Math.round(r * t.points * 10) / 10, feedback: a.feedback, solution: a.solution, payload: a.payload, by: a.by, extra: a.extra };
+        if (t.type === 'text') { const sb = db.submissions.find(x => x.id === a.submissionId); pub.result.reviews = sb ? sb.reviews.length : 0; pub.result.needed = REVIEWS_NEEDED; pub.result.teacher = sb && typeof sb.teacherRatio === 'number'; }
       }
       return pub;
     });
@@ -361,19 +606,19 @@ async function api(req, res, url) {
         rec = { ratio: null, submissionId: sb.id, feedback: 'Abgegeben! Zwei andere Teams bewerten euren Text anonym. Die Punkte erscheinen danach.', solution: t.sample ? [t.sample] : [], payload: { text } };
       } else {
         const r = evaluate(t, b);
-        rec = { ratio: Math.round(r.ratio * 1000) / 1000, effects: r.effects, feedback: r.feedback, solution: r.solution, payload: b };
+        rec = { ratio: Math.round(r.ratio * 1000) / 1000, effects: r.effects, feedback: r.feedback, solution: r.solution, extra: r.extra, payload: b };
       }
     } catch (e) { return send(res, 400, { error: e.message }); }
-    rec.by = userName(user); rec.at = Date.now();
+    rec.by = userName(user); rec.byId = user.id; rec.at = Date.now();
     pr.answers[base.id] = rec;
     if (!pr.done && ep.tasks.every(x => pr.answers[x.id])) { pr.done = true; pr.doneAt = Date.now(); }
     save();
-    return send(res, 200, { result: { ratio: rec.ratio, points: rec.ratio !== null ? Math.round(rec.ratio * base.points * 10) / 10 : null, feedback: rec.feedback, solution: rec.solution, effects: rec.effects }, done: pr.done, team: teamView(team) });
+    return send(res, 200, { done: pr.done, team: teamView(team) });
   }
 
   // ---- Peer-Review ----
   if (p === '/reviews' && m === 'GET') {
-    const mine = db.submissions.filter(sb => sb.teamId !== team.id && sb.reviews.length < REVIEWS_NEEDED && !sb.reviews.some(r => r.teamId === team.id));
+    const mine = db.submissions.filter(sb => sb.teamId !== team.id && sb.reviews.length < REVIEWS_NEEDED && typeof sb.teacherRatio !== 'number' && !sb.reviews.some(r => r.teamId === team.id));
     mine.sort((a, b) => (a.classId === team.classId ? 0 : 1) - (b.classId === team.classId ? 0 : 1) || a.reviews.length - b.reviews.length || a.at - b.at);
     const open = mine.slice(0, 5).map(sb => { const ep = episodeOf(sb.ep); const t = ep.tasks.find(x => x.id === sb.taskId); return { id: sb.id, episode: ep.nr, title: t.title, question: t.question, text: sb.text, checklist: t.checklist }; });
     const written = db.submissions.reduce((n, sb) => n + sb.reviews.filter(r => r.teamId === team.id).length, 0);
@@ -389,12 +634,12 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const checks = t.checklist.map((_, i) => !!(b.checks && b.checks[i]));
     const comment = String(b.comment || '').trim().slice(0, 500);
-    sb.reviews.push({ teamId: team.id, by: userName(user), checks, comment, ratio: checks.filter(Boolean).length / checks.length, at: Date.now() });
+    sb.reviews.push({ teamId: team.id, by: userName(user), byId: user.id, checks, comment, ratio: checks.filter(Boolean).length / checks.length, at: Date.now() });
     save();
     return send(res, 200, { ok: true });
   }
   if (p === '/reviews/received' && m === 'GET') {
-    const list = db.submissions.filter(sb => sb.teamId === team.id).map(sb => { const ep = episodeOf(sb.ep); const t = ep.tasks.find(x => x.id === sb.taskId); return { episode: ep.nr, title: t.title, reviews: sb.reviews.map(r => ({ checks: r.checks, comment: r.comment })), checklist: t.checklist }; });
+    const list = db.submissions.filter(sb => sb.teamId === team.id).map(sb => { const ep = episodeOf(sb.ep); const t = ep.tasks.find(x => x.id === sb.taskId); return { episode: ep.nr, title: t.title, teacher: typeof sb.teacherRatio === 'number' ? { checks: sb.teacherChecks } : null, reviews: sb.reviews.map(r => ({ checks: r.checks, comment: r.comment })), checklist: t.checklist }; });
     return send(res, 200, list);
   }
   return send(res, 404, { error: 'Unbekannte Anfrage.' });
@@ -405,7 +650,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function serveStatic(req, res, url) {
   let f = decodeURIComponent(url.pathname);
   if (f === '/') f = '/index.html';
-  if (f === '/admin') f = '/admin.html';
+  if (f === '/admin' || f === '/lehrer') f = '/admin.html';
   const full = path.normalize(path.join(PUBLIC, f));
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(full, (err, data) => {

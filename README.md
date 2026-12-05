@@ -2,7 +2,7 @@
 
 Browsergame für FISI-Klassen zu Lernfeld 2, Kapitel 2.5–2.10. Schülerteams gründen IT-Firmen und konkurrieren in sechs Ausschreibungen um die Aufträge von Marios wachsender Pizzakette.
 
-Stand: Prototyp mit Episode 1 (Kapitel 2.5). Episoden 2–6 sind angekündigt.
+Stand: Episode 1 (Kapitel 2.5) und Episode 2 (Kapitel 2.6) spielbar. Episoden 3–6 sind angekündigt.
 
 ## Starten mit Portainer
 
@@ -12,6 +12,15 @@ Stand: Prototyp mit Episode 1 (Kapitel 2.5). Episoden 2–6 sind angekündigt.
 4. Das Spiel läuft auf **Port 8095**, der Lehrerbereich unter `/admin`
 
 Die Daten liegen im Volume `kundenprojekt-data` (`/data/db.json`) und bleiben bei „Pull and redeploy“ erhalten.
+
+## Lehrkräfte
+
+- Erste Anmeldung unter `/admin` mit Benutzername `admin` und dem Passwort aus `ADMIN_PASSWORD`. Danach das Passwort ändern.
+- Administratoren legen weitere Lehrkräfte an (Reiter „Lehrkräfte“), setzen Passwörter zurück und vergeben Admin-Rechte.
+- Jede Lehrkraft legt eigene Klassen an (Bezeichnung + Schuljahr, Doppelte werden abgelehnt) und kann unter „Einstellungen“ weitere Lehrkräfte berechtigen.
+- Auswertung je Klasse: Punkte-Übersicht (Firmen × Aufgaben), Aufgaben-Analyse (Klassenschnitt, schwächste Aufgaben zuerst), Firmen-Details mit allen Antworten, Schüler mit Anzahl Abgaben und Gutachten, Rangliste.
+- Freitexte kann die Lehrkraft selbst bewerten (überschreibt die Gutachten). Einzelne Abgaben lassen sich zum Wiederholen freigeben.
+- CSV-Export (Excel): alle Ergebnisse und alle Freitexte.
 
 ## Ablauf im Unterricht
 
