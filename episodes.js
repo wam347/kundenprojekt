@@ -1089,6 +1089,213 @@ const ep5 = {
   ]
 };
 
+// ===================================================================
+// Episode 6 – Kapitel 2.10
+// ===================================================================
+const RISIKEN = [['Ransomware über eine Phishing-Mail legt Kasse und Daten lahm', 10, 15000], ['Festplattendefekt im Kassen-PC ohne aktuelle Sicherung', 5, 6000], ['Diebstahl eines Fahrer-Tablets mit Kundendaten', 20, 1500], ['Stromausfall während des Tagesabschlusses (Datenverlust)', 15, 800]];
+
+const ep6 = {
+  id: 'ep6', nr: 6, kapitel: '2.10', ready: true, revenue: 3000,
+  title: 'Lieferung und Übergabe',
+  teaser: 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und die große Übergabe an Mario.',
+  intro: [
+    { who: 'Erzähler', text: 'Die Geräte sind da. Morgen früh baut ihr in Marios neuer Filiale auf – übermorgen ist Eröffnung.' },
+    { who: MARIO, text: 'Die alte Kasse und den alten Büro-PC nehmt ihr bitte mit. Und erklärt mir alles so, dass ich es auch um Mitternacht noch verstehe!' },
+    { who: LUIGI, text: 'Und passt auf in meiner Küche: Da ist es heiß, nass und eng.' }
+  ],
+  outro: [
+    { who: MARIO, text: 'Alles läuft! Die Bestellungen kommen in der Küche an, Aylin findet jede Adresse. Grazie mille!' },
+    { who: AYLIN, text: 'Versprochen ist versprochen: Die Pizza geht auf mich!' },
+    { who: 'Erzähler', text: 'Marios Pizzakette ist komplett. Holt euch eure Urkunde – und im Endlosmodus warten weitere Aufträge.' }
+  ],
+  tasks: [
+    {
+      id: 'abnahmevorb', type: 'mc', multi: true, points: 5, lexikon: 'abnahme',
+      title: 'Die Abnahme vorbereiten',
+      scene: [{ who: CHEFIN, text: 'Bevor Mario unterschreibt, muss alles vorbereitet sein. Was gehört dazu?' }],
+      question: 'Was gehört zur Vorbereitung der Abnahme? (Mehrere Antworten)',
+      options: [
+        { text: 'Eine Prüfliste aus dem Pflichtenheft erstellen: Jede Anforderung wird getestet.', correct: true },
+        { text: 'Ein Abnahmeprotokoll vorbereiten (Geräte, Seriennummern, Tests, Mängel, Unterschriften).', correct: true },
+        { text: 'Die Dokumentation bereitlegen: Netzwerkplan, Zugangsdaten, Anleitungen, Garantiebelege.', correct: true },
+        { text: 'Einen Termin mit Mario vereinbaren, an dem er Zeit für Test und Einweisung hat.', correct: true },
+        { text: 'Bekannte kleine Fehler nicht ansprechen, damit Mario schneller unterschreibt.', feedback: 'Verschwiegene Mängel fallen später auf und schaden dem Vertrauen – und rechtlich euch.' },
+        { text: 'Die Rechnung vor dem Test vollständig bezahlen lassen.', feedback: 'Beim Werkvertrag wird die Vergütung erst mit der Abnahme fällig (§ 641 BGB).' }
+      ],
+      explain: 'Eine gute Abnahme ist geplant: Prüfliste aus dem Pflichtenheft, vorbereitetes Protokoll, vollständige Dokumentation und ein fester Termin mit dem Kunden.'
+    },
+    {
+      id: 'abnahmefolgen', type: 'mc', multi: true, points: 4, lexikon: 'abnahme',
+      title: 'Was bewirkt die Abnahme?',
+      scene: [{ who: MARIO, text: 'Wenn ich das Protokoll unterschreibe – was heißt das dann für mich?' }],
+      question: 'Welche rechtlichen Folgen hat die Abnahme beim Werkvertrag? (Mehrere Antworten)',
+      options: [
+        { text: 'Die Vergütung wird fällig – ihr dürft die Schlussrechnung stellen.', correct: true },
+        { text: 'Die Gefahr geht auf Mario über (z. B. bei zufälliger Beschädigung).', correct: true },
+        { text: 'Die Verjährungsfrist für Mängelansprüche beginnt zu laufen.', correct: true },
+        { text: 'Mario kann danach überhaupt keine Mängel mehr geltend machen.', feedback: 'Mängelansprüche bestehen weiter – nur muss Mario Mängel nach der Abnahme beweisen. Bekannte Mängel muss er sich bei der Abnahme vorbehalten.' }
+      ],
+      explain: 'Die Abnahme (§ 640 BGB) ist beim Werkvertrag der wichtigste Zeitpunkt: Vergütung fällig, Gefahrübergang, Beginn der Verjährung, Beweislast für Mängel geht auf den Kunden über.'
+    },
+    {
+      id: 'gefaehrdungen', type: 'match', points: 6, lexikon: 'arbeitsschutz',
+      title: 'Gefahren beim Aufbau',
+      scene: [{ who: CHEFIN, text: 'Bevor wir anfangen: Gefährdungsbeurteilung! Was kann beim Aufbau in der Filiale passieren?' }],
+      question: 'Ordnet jede Situation der passenden Gefährdungsart zu.',
+      categories: ['elektrische Gefährdung', 'mechanische Gefährdung', 'körperliche Belastung', 'Brandgefahr'],
+      items: [
+        { text: 'Eine Steckdosenleiste mit beschädigtem Kabel liegt hinter der Theke.', answer: 'elektrische Gefährdung' },
+        { text: 'Das Netzwerkkabel läuft quer über den Gang zur Küche.', answer: 'mechanische Gefährdung' },
+        { text: 'Scharfe Blechkanten im Gehäuse des Kassen-PCs.', answer: 'mechanische Gefährdung' },
+        { text: 'Ein Techniker trägt den 25-kg-Karton mit dem Küchenmonitor allein die Treppe hoch.', answer: 'körperliche Belastung' },
+        { text: 'Mehrere Mehrfachsteckdosen sind hintereinander gesteckt, dazu läuft die Fritteuse.', answer: 'Brandgefahr' },
+        { text: 'Am Wasserbecken in der Küche wird ein Gerät ohne Schutzart angeschlossen.', answer: 'elektrische Gefährdung' }
+      ],
+      explain: 'Die Gefährdungsbeurteilung (§ 5 ArbSchG) erfasst Gefahren vor Arbeitsbeginn. Maßnahmen nach dem STOP-Prinzip: Substitution, technische, organisatorische, persönliche Schutzmaßnahmen.'
+    },
+    {
+      id: 'elektro', type: 'mc', multi: true, points: 4, lexikon: 'arbeitsschutz',
+      title: 'Was dürft ihr als IT-Techniker?',
+      scene: [{ who: LUIGI, text: 'Wenn ihr schon da seid: Könnt ihr mir gleich noch eine neue Steckdose über der Arbeitsplatte setzen?' }],
+      question: 'Welche Arbeiten dürft ihr als IT-Fachkräfte (ohne Ausbildung als Elektrofachkraft) ausführen? (Mehrere Antworten)',
+      options: [
+        { text: 'Netzwerkkabel im Kabelkanal verlegen und Netzwerkdosen auflegen', correct: true },
+        { text: 'Geräte über vorhandene Steckdosen anschließen', correct: true },
+        { text: 'Den Patchschrank bestücken und Patchkabel stecken', correct: true },
+        { text: 'Eine neue 230-V-Steckdose installieren', feedback: 'Arbeiten an der festen 230-V-Installation sind Elektrofachkräften vorbehalten (DGUV Vorschrift 3, VDE 0105-100).' },
+        { text: 'Im Sicherungskasten einen Stromkreis umklemmen', feedback: 'Nur durch eine Elektrofachkraft!' }
+      ],
+      explain: 'IT-Fachkräfte arbeiten im Bereich der Kleinspannung und an Netzwerkverkabelung. Arbeiten an der 230-V-Hausinstallation dürfen nur Elektrofachkräfte durchführen. Mobile Geräte müssen regelmäßig nach DGUV Vorschrift 3 geprüft werden.'
+    },
+    {
+      id: 'ergonomie', type: 'mc', multi: true, points: 4, lexikon: 'gesundheitsschutz',
+      title: 'Marios Büroarbeitsplatz',
+      scene: [{ who: MARIO, text: 'Im Büro mache ich abends zwei Stunden Buchhaltung. Danach tut mir immer der Nacken weh.' }],
+      question: 'Welche Empfehlungen für einen Bildschirmarbeitsplatz gebt ihr Mario? (Mehrere Antworten)',
+      options: [
+        { text: 'Die oberste Bildschirmzeile liegt auf Augenhöhe oder leicht darunter.', correct: true },
+        { text: 'Abstand zwischen Augen und Bildschirm etwa 50–70 cm.', correct: true },
+        { text: 'Bildschirm seitlich zum Fenster aufstellen, damit nichts blendet oder spiegelt.', correct: true },
+        { text: 'Den Laptop flach auf den Tisch stellen und nach unten schauen – das spart Platz.', feedback: 'Der gebeugte Nacken ist genau die Ursache der Schmerzen: Dockingstation oder Laptopständer mit externer Tastatur verwenden.' },
+        { text: 'Den Monitor direkt vor das Fenster stellen, damit Mario rausschauen kann.', feedback: 'Gegenlicht blendet und ermüdet die Augen.' }
+      ],
+      explain: 'Bildschirmarbeitsplätze regelt die Arbeitsstättenverordnung (ArbStättV, Anhang 6): ergonomische Aufstellung, blendfreie Beleuchtung, regelmäßige Pausen oder Tätigkeitswechsel.'
+    },
+    {
+      id: 'risiko', type: 'number', points: 5, lexikon: 'risikoanalyse', unit: '€ pro Jahr',
+      title: 'Die IT-Risikoanalyse',
+      scene: [{ who: CHEFIN, text: 'Mario soll wissen, welche IT-Risiken in der Filiale bestehen. Wir bewerten sie mit dem Schadenserwartungswert.' }],
+      hint: 'Erwartungswert = Eintrittswahrscheinlichkeit pro Jahr × Schadenshöhe. Dann alle Risiken addieren.',
+      table: { title: 'Risiken in Marios Filiale', head: ['Risiko', 'Wahrsch. pro Jahr', 'Schaden'], num: [1, 2], plain: true, rows: RISIKEN.map(r => [r[0], r[1] + ' %', eur(r[2])]) },
+      question: 'Berechnet den jährlichen Schadenserwartungswert aller vier Risiken zusammen.',
+      answer: RISIKEN.reduce((a, r) => a + r[1] / 100 * r[2], 0), tolerance: 1,
+      explain: RISIKEN.map(r => `${r[1]} % × ${eur(r[2])} = ${eur(r[1] / 100 * r[2])}`).join(' · ') + ` → Summe ${eur(RISIKEN.reduce((a, r) => a + r[1] / 100 * r[2], 0))} pro Jahr. Das größte Risiko ist Ransomware – dort lohnen sich Schutzmaßnahmen am meisten.`
+    },
+    {
+      id: 'massnahmen6', type: 'match', points: 5, lexikon: 'risikoanalyse',
+      title: 'Die passenden Schutzmaßnahmen',
+      scene: [{ who: MARIO, text: 'Und was machen wir gegen diese Risiken?' }],
+      question: 'Ordnet jedem Risiko die wirksamste Schutzmaßnahme zu.',
+      categories: ['Offline-Sicherung, Updates und Mitarbeiterschulung', 'tägliche Datensicherung nach der 3-2-1-Regel', 'Gerätesperre und Fernlöschung (Mobile-Device-Management)', 'unterbrechungsfreie Stromversorgung (USV)', 'eigene Benutzerkonten und automatische Bildschirmsperre'],
+      items: [
+        { text: 'Ransomware über eine Phishing-Mail', answer: 'Offline-Sicherung, Updates und Mitarbeiterschulung' },
+        { text: 'Festplattendefekt im Kassen-PC', answer: 'tägliche Datensicherung nach der 3-2-1-Regel' },
+        { text: 'Diebstahl eines Fahrer-Tablets', answer: 'Gerätesperre und Fernlöschung (Mobile-Device-Management)' },
+        { text: 'Stromausfall während des Tagesabschlusses', answer: 'unterbrechungsfreie Stromversorgung (USV)' },
+        { text: 'Ein Gast schaut an der unbesetzten Theke in die Kasse', answer: 'eigene Benutzerkonten und automatische Bildschirmsperre' }
+      ],
+      explain: 'Risiken werden vermieden, vermindert, übertragen (Versicherung) oder bewusst getragen. Technische Maßnahmen (Backup, USV, MDM) wirken am besten zusammen mit organisatorischen (Schulung, Regeln).'
+    },
+    {
+      id: 'entsorgung', type: 'mc', multi: true, points: 6, lexikon: 'entsorgung',
+      title: 'Wohin mit den Altgeräten?',
+      scene: [{ who: MARIO, text: 'Den alten Büro-PC und die alte Kasse könnt ihr einfach in meinen Müllcontainer werfen.' }],
+      question: 'Was ist bei der Entsorgung der Altgeräte richtig? (Mehrere Antworten)',
+      options: [
+        { text: 'Elektroaltgeräte gehören nicht in den Restmüll – das Symbol der durchgestrichenen Mülltonne zeigt es.', correct: true },
+        { text: 'Die Festplatte muss vorher sicher gelöscht oder physisch zerstört werden (Datenschutz, DIN 66399).', correct: true },
+        { text: 'Akkus und Batterien werden vorher entnommen und getrennt entsorgt (BattDG).', correct: true },
+        { text: 'Händler mit großer Verkaufsfläche nehmen beim Kauf eines Neugeräts ein gleichartiges Altgerät kostenlos zurück (ElektroG).', correct: true },
+        { text: 'Formatieren der Festplatte reicht, dann sind die Kassendaten weg.', feedback: 'Nach einer Schnellformatierung lassen sich Daten oft wiederherstellen.' },
+        { text: 'Kassendaten dürfen gelöscht werden, sobald die neue Kasse läuft.', feedback: 'Die Kassendaten unterliegen der 10-jährigen Aufbewahrungspflicht – vorher exportieren und sichern!' }
+      ],
+      explain: 'Elektro- und Elektronikgerätegesetz (ElektroG): getrennte Sammlung, Rücknahme durch Händler und Wertstoffhöfe, fachgerechtes Recycling. Vorher: Daten sichern (Aufbewahrungspflicht!), dann sicher löschen und das Löschen protokollieren.'
+    },
+    {
+      id: 'uebergabe', type: 'order', points: 7, lexikon: 'uebergabe',
+      title: 'Der Übergabeprozess',
+      scene: [{ who: CHEFIN, text: 'Morgen ist der große Tag. Wie läuft die Übergabe ab?' }],
+      question: 'Bringt die Schritte der Systemlieferung und -übergabe in die richtige Reihenfolge.',
+      steps: [
+        'Geräte liefern, Wareneingang prüfen und aufstellen',
+        'Installieren und konfigurieren (Netzwerk, Kasse, Tablets)',
+        'Funktionstest anhand der Prüfliste aus dem Pflichtenheft',
+        'Einweisung und Schulung von Mario, Luigi und Aylin',
+        'Dokumentation übergeben (Netzwerkplan, Zugangsdaten, Anleitungen)',
+        'Gemeinsame Abnahme mit unterschriebenem Abnahmeprotokoll',
+        'Rechnung stellen und Nachbetreuung (Support, Wartung) vereinbaren'
+      ],
+      explain: 'Erst wenn alles installiert, getestet und erklärt ist, wird abgenommen. Danach folgen Rechnung und Nachbetreuung (After-Sales) – sie entscheiden über Folgeaufträge.'
+    },
+    {
+      id: 'praesentation', type: 'mc', multi: true, points: 4, lexikon: 'uebergabe',
+      title: 'Die Präsentation für Mario',
+      scene: [{ who: MARIO, text: 'Erklärt mir das System in zehn Minuten. Aber bitte ohne Computer-Chinesisch!' }],
+      question: 'Was macht eine gute Übergabe-Präsentation für Mario aus? (Mehrere Antworten)',
+      options: [
+        { text: 'Den Nutzen für Mario zeigen: Wie läuft eine Bestellung jetzt ab?', correct: true },
+        { text: 'Live vorführen und Mario selbst ausprobieren lassen.', correct: true },
+        { text: 'Am Ende klar sagen, wen Mario bei Störungen anruft (Notfallnummer, Supportzeiten).', correct: true },
+        { text: 'Alle technischen Daten aller Geräte vorlesen.', feedback: 'Mario interessiert, was er tun muss – nicht die Taktfrequenz.' },
+        { text: 'Möglichst viele Fachbegriffe verwenden, damit es professionell wirkt.', feedback: 'Zielgruppengerecht heißt: einfache Sprache, Fachbegriffe erklären.' }
+      ],
+      explain: 'Gute Präsentationen sind zielgruppengerecht, zeigen den Nutzen, lassen ausprobieren und enden mit klaren nächsten Schritten.'
+    },
+    {
+      id: 'protokoll', type: 'text', points: 12, lexikon: 'abnahme', minWords: 70, maxWords: 300,
+      title: 'Das Abnahmeprotokoll',
+      scene: [{ who: CHEFIN, text: 'Fast alles läuft. Nur das Kundendisplay zeigt „Pizza Fung‰hi“ statt „Pizza Funghi“ – die Umlaute und Sonderzeichen stimmen nicht. Das schreiben wir ins Protokoll.' }],
+      question: 'Schreibt das Abnahmeprotokoll für Marios Filiale. Berücksichtigt: Projekt und Datum, Teilnehmer, übergebene Geräte, durchgeführte Tests mit Ergebnis, den festgestellten Mangel mit Frist zur Behebung, übergebene Dokumentation, Erklärung der Abnahme (unter Vorbehalt des Mangels) und Platz für Unterschriften.',
+      checklist: [
+        'Projekt, Ort, Datum und Teilnehmer sind genannt.',
+        'Die übergebenen Geräte sind aufgeführt (möglichst mit Seriennummer/Inventar).',
+        'Durchgeführte Funktionstests und ihre Ergebnisse sind dokumentiert.',
+        'Der Mangel (Kundendisplay) ist beschrieben, mit Frist zur Behebung.',
+        'Die Abnahme wird erklärt – mit Vorbehalt wegen des Mangels.',
+        'Übergebene Dokumentation und Unterschriftenfelder (Auftraggeber, Auftragnehmer) sind vorhanden.'
+      ],
+      sample: 'Beispiel: Abnahmeprotokoll – Projekt IT-Ausstattung Filiale 2, Marios Pizza, 15.12.2026. Teilnehmer: Mario (Auftraggeber), N. N. (Projektleitung). Übergeben: 1 Kassen-PC (SN …), 1 Laptop ThinkPad E14 (SN …), 2 Tablets Galaxy Tab Active5 (SN …), Küchenmonitor, Kundendisplay, Bondrucker, Kassenlade, TSE. Tests: Bestellung bonieren → erscheint auf Küchenmonitor: i. O.; Bondruck < 2 s: i. O.; Navigation auf Tablet: i. O.; Tagesabschluss: i. O.; Kundendisplay: Mangel – Sonderzeichen falsch, Behebung bis 18.12.2026. Übergebene Dokumentation: Netzwerkplan, Zugangsdaten (versiegelt), Kurzanleitungen. Der Auftraggeber nimmt die Leistung unter Vorbehalt des genannten Mangels ab. Unterschriften …'
+    },
+    {
+      id: 'ereignis6', type: 'decision', points: 6, lexikon: 'abnahme',
+      title: 'Ereignis!',
+      variants: [
+        {
+          scene: [{ who: MARIO, text: 'Solange das Kundendisplay nicht richtig geht, unterschreibe ich gar nichts – und bezahle auch nichts!' }],
+          question: 'Wie reagiert ihr?',
+          options: [
+            { text: 'Ihr droht mit Anwalt und packt die Geräte wieder ein.', score: 0, effects: { zufriedenheit: -15 }, feedback: 'Eskalation zerstört die Kundenbeziehung – und ist unnötig.' },
+            { text: 'Ruhig erklären: Wegen eines unwesentlichen Mangels darf die Abnahme nicht verweigert werden. Vorschlag: Abnahme mit Vorbehalt, Mangel mit Frist ins Protokoll, Mario darf bis zur Behebung einen angemessenen Teil der Zahlung zurückhalten.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Professionell: Ihr kennt die Rechtslage (§ 640 BGB) und bietet eine faire Lösung an.' },
+            { text: 'Den Mangel als „Feature“ bezeichnen.', score: 0, effects: { zufriedenheit: -8 }, feedback: 'Mario fühlt sich zu Recht nicht ernst genommen.' },
+            { text: 'Ohne Abnahme gehen und hoffen, dass Mario es vergisst.', score: 0.2, effects: { tage: 5 }, feedback: 'Ohne Abnahme ist die Vergütung nicht fällig – ihr wartet auf euer Geld.' }
+          ]
+        },
+        {
+          scene: [{ who: LUIGI, text: 'Ich habe die Kasse, den Wasserkocher und die zweite Fritteuse an eure Steckdosenleiste gehängt. Praktisch, oder?' }],
+          question: 'Was macht ihr?',
+          options: [
+            { text: 'Nichts – es ist Luigis Küche.', score: 0, effects: { zufriedenheit: -6 }, feedback: 'Ihr habt die Gefahr erkannt und schweigt – im Brandfall eine schlimme Lage für alle.' },
+            { text: 'Die Geräte sofort trennen, Luigi die Brandgefahr erklären, die Kasse an eine eigene Steckdose mit USV hängen und Mario empfehlen, eine Elektrofachkraft zusätzliche Steckdosen setzen zu lassen.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Genau: Gefahr beseitigen, erklären, fachgerechte Lösung empfehlen.' },
+            { text: 'Selbst schnell eine neue Steckdose setzen.', score: 0, effects: { zufriedenheit: -4 }, feedback: 'Das dürfen nur Elektrofachkräfte!' },
+            { text: 'Eine zweite Steckdosenleiste dahinterstecken, dann reicht der Platz.', score: 0, effects: { zufriedenheit: -10 }, feedback: 'Hintereinandergesteckte Mehrfachsteckdosen erhöhen die Brandgefahr noch weiter.' }
+          ]
+        }
+      ],
+      explain: 'Bei der Übergabe zählt Professionalität: Rechtslage kennen, Mängel offen dokumentieren, Gefahren sofort ansprechen und fachgerechte Lösungen anbieten.'
+    }
+  ]
+};
+
 const soon = (id, nr, kapitel, title, teaser) => ({ id, nr, kapitel, title, teaser, ready: false, revenue: 0, tasks: [] });
 
 const EPISODES = [
@@ -1097,7 +1304,7 @@ const EPISODES = [
   ep3,
   ep4,
   ep5,
-  soon('ep6', 6, '2.10', 'Lieferung und Übergabe', 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und Übergabe.')
+  ep6
 ];
 
 // ===================================================================
@@ -1489,6 +1696,70 @@ const LEXIKON = {
       { h: 'Garantie ≠ Gewährleistung', text: 'Gewährleistung ist gesetzlich (Händler haftet für Mängel bei Übergabe). Garantie ist ein freiwilliges Versprechen, meist vom Hersteller.' }
     ],
     merke: 'Prüfen, dokumentieren, sofort rügen – und bei Verzug Nachfrist setzen.'
+  }
+,
+  // ---------------- Episode 6 ----------------
+  abnahme: {
+    title: 'Abnahme von Produkten und Leistungen', kapitel: '2.10.1',
+    kurz: 'Mit der Abnahme bestätigt der Kunde, dass die Leistung im Wesentlichen vertragsgemäß erbracht wurde (§ 640 BGB).',
+    abschnitte: [
+      { h: 'Vorbereitung', liste: ['Prüfliste aus dem Pflichtenheft: jede Anforderung testbar', 'Abnahmeprotokoll vorbereiten', 'Dokumentation zusammenstellen (Netzwerkplan, Zugangsdaten, Anleitungen, Lizenzen, Garantiebelege)', 'Termin mit dem Kunden und allen Beteiligten'] },
+      { h: 'Inhalt des Abnahmeprotokolls', liste: ['Projekt, Ort, Datum, Teilnehmer', 'übergebene Geräte und Leistungen (Seriennummern)', 'durchgeführte Tests und Ergebnisse', 'festgestellte Mängel mit Frist zur Behebung', 'Erklärung der Abnahme (ggf. unter Vorbehalt)', 'Unterschriften beider Seiten'] },
+      { h: 'Rechtsfolgen der Abnahme', liste: ['Vergütung wird fällig (§ 641 BGB)', 'Gefahrübergang auf den Kunden', 'Beginn der Verjährung für Mängelansprüche (meist 2 Jahre)', 'Beweislast für Mängel liegt nun beim Kunden', 'Bekannte Mängel müssen bei der Abnahme vorbehalten werden'] },
+      { h: 'Verweigerung', text: 'Wegen unwesentlicher Mängel darf die Abnahme nicht verweigert werden. Der Kunde kann aber bis zur Behebung einen angemessenen Teil der Vergütung (in der Regel das Doppelte der Mängelbeseitigungskosten) zurückhalten.' }
+    ],
+    merke: 'Ohne Abnahme kein Geld – ohne Protokoll kein Beweis.'
+  },
+  arbeitsschutz: {
+    title: 'Arbeitssicherheit bei der Installation', kapitel: '2.10.2',
+    kurz: 'Der Arbeitgeber muss Gefährdungen beurteilen und Schutzmaßnahmen festlegen (Arbeitsschutzgesetz). Jeder Mitarbeiter muss sie einhalten.',
+    abschnitte: [
+      { h: 'Gefährdungsbeurteilung (§ 5 ArbSchG)', liste: ['Gefährdungen ermitteln (elektrisch, mechanisch, Brand, körperliche Belastung, Lärm …)', 'Risiko bewerten', 'Maßnahmen festlegen und umsetzen', 'Wirksamkeit prüfen und dokumentieren'] },
+      { h: 'STOP-Prinzip (Rangfolge der Maßnahmen)', liste: ['S – Substitution: Gefahr beseitigen oder ersetzen', 'T – technische Maßnahmen: Kabelkanal, Abdeckung, Hebehilfe', 'O – organisatorische Maßnahmen: Unterweisung, zu zweit tragen, Absperren', 'P – persönliche Schutzausrüstung: Handschuhe, Sicherheitsschuhe'] },
+      { h: 'Elektrische Sicherheit', liste: ['Arbeiten an der 230-V-Installation nur durch Elektrofachkräfte (DGUV Vorschrift 3, VDE 0105-100)', 'ortsveränderliche Geräte regelmäßig prüfen lassen', 'keine Mehrfachsteckdosen hintereinanderstecken', 'in Küchen und Feuchträumen nur Geräte mit passender Schutzart'] },
+      { h: 'Typische Gefahren bei IT-Installationen', text: 'Stolperfallen durch Kabel, scharfe Kanten in Gehäusen und Racks, schweres Heben (Monitore, USV, Server), Stürze von Leitern bei Arbeiten an der Decke.' }
+    ],
+    merke: 'Erst die Gefahr beseitigen, dann technisch schützen, dann organisieren – Schutzausrüstung zuletzt.'
+  },
+  gesundheitsschutz: {
+    title: 'Gesundheitsschutz am Bildschirmarbeitsplatz', kapitel: '2.10.2',
+    kurz: 'Die Arbeitsstättenverordnung (ArbStättV, Anhang 6) legt fest, wie Bildschirmarbeitsplätze gestaltet sein müssen.',
+    abschnitte: [
+      { h: 'Ergonomie', liste: ['oberste Bildschirmzeile auf oder leicht unter Augenhöhe', 'Sehabstand ca. 50–70 cm', 'Bildschirm seitlich zum Fenster (Blickrichtung parallel zur Fensterfront)', 'Tastatur getrennt vom Bildschirm, Handballen können aufliegen', 'Laptop für Daueranwendung nur mit Ständer oder Dockingstation'] },
+      { h: 'Organisation', liste: ['regelmäßige Pausen oder Tätigkeitswechsel', 'Angebot einer Augenuntersuchung (Vorsorge)', 'höhenverstellbarer Stuhl und Tisch'] }
+    ],
+    merke: 'Nacken gerade, Bildschirm auf Augenhöhe, Licht von der Seite.'
+  },
+  risikoanalyse: {
+    title: 'IT-Risikoanalyse am Arbeitsplatz', kapitel: '2.10.3',
+    kurz: 'Eine Risikoanalyse zeigt, welche Gefahren für IT und Daten bestehen und wo Schutzmaßnahmen am dringendsten sind.',
+    abschnitte: [
+      { h: 'Vorgehen', liste: ['Werte erfassen: Geräte, Daten, Prozesse (Kasse, Bestellungen, Kundendaten)', 'Bedrohungen ermitteln: Schadsoftware, Diebstahl, Defekt, Stromausfall, Fehlbedienung, Brand', 'Risiko bewerten: Eintrittswahrscheinlichkeit × Schadenshöhe', 'Maßnahmen festlegen und Restrisiko akzeptieren oder versichern'] },
+      { h: 'Schutzziele der Informationssicherheit', liste: ['Vertraulichkeit: nur Befugte sehen Daten', 'Integrität: Daten sind korrekt und unverändert', 'Verfügbarkeit: Systeme und Daten sind nutzbar, wenn man sie braucht'] },
+      { h: 'Typische Maßnahmen', liste: ['Datensicherung nach der 3-2-1-Regel (3 Kopien, 2 Medien, 1 außer Haus/offline)', 'Updates und Virenschutz', 'Benutzerkonten, starke Passwörter, Bildschirmsperre', 'Mobile-Device-Management mit Fernlöschung', 'USV gegen Stromausfall', 'Schulung gegen Phishing'] }
+    ],
+    beispiel: 'Wahrscheinlichkeit 10 % pro Jahr × Schaden 15.000 € = Erwartungswert 1.500 € pro Jahr.',
+    merke: 'Risiko = Wahrscheinlichkeit × Schaden.'
+  },
+  entsorgung: {
+    title: 'Abfall- und Recyclinggesetze', kapitel: '2.10.4',
+    kurz: 'Elektroaltgeräte enthalten Wertstoffe und Schadstoffe. Sie müssen getrennt gesammelt und fachgerecht verwertet werden.',
+    abschnitte: [
+      { h: 'Gesetze', liste: ['ElektroG: Elektro- und Elektronikgerätegesetz (Rücknahme, Kennzeichnung, Recycling)', 'BattDG: Batterierecht-Durchführungsgesetz (Batterien und Akkus getrennt entsorgen)', 'KrWG: Kreislaufwirtschaftsgesetz (Vermeiden → Wiederverwenden → Recyceln → Verwerten → Beseitigen)'] },
+      { h: 'Rücknahme', liste: ['Kennzeichnung: durchgestrichene Mülltonne', 'Wertstoffhöfe nehmen Altgeräte kostenlos an', 'Händler mit mind. 400 m² Elektro-Verkaufsfläche (Lebensmittelhandel 800 m²) und Onlinehändler: 1:1-Rücknahme beim Neukauf, kleine Geräte bis 25 cm auch ohne Kauf', 'gewerbliche Altgeräte: Rücknahme über Hersteller oder zertifizierte Entsorger'] },
+      { h: 'Datenschutz vor der Entsorgung', liste: ['Daten, die aufbewahrt werden müssen (Kassendaten 10 Jahre), vorher sichern', 'Datenträger sicher löschen (Überschreiben) oder physisch vernichten (DIN 66399)', 'Löschung bzw. Vernichtung protokollieren lassen'] }
+    ],
+    merke: 'Erst Daten sichern, dann sicher löschen, dann fachgerecht entsorgen.'
+  },
+  uebergabe: {
+    title: 'Systemlieferung, -installation und -übergabe', kapitel: '2.10.5',
+    kurz: 'Die Übergabe ist der letzte Eindruck im Projekt – und oft der Start für Folgeaufträge.',
+    abschnitte: [
+      { h: 'Ablauf', liste: ['Lieferung und Wareneingangsprüfung', 'Aufbau, Installation, Konfiguration', 'Funktionstest nach Prüfliste', 'Einweisung und Schulung der Nutzer', 'Übergabe der Dokumentation', 'Abnahme mit Protokoll', 'Rechnung und Nachbetreuung (Support, Wartungsvertrag)'] },
+      { h: 'Präsentation beim Kunden', liste: ['zielgruppengerecht: einfache Sprache, Fachbegriffe erklären', 'Nutzen zeigen statt Technik aufzählen', 'Live-Vorführung, Kunde probiert selbst', 'Kurzanleitungen am Arbeitsplatz', 'klare Ansprechpartner und Supportzeiten'] },
+      { h: 'Dokumentation', liste: ['Netzwerkplan und IP-Adressen', 'Zugangsdaten (sicher übergeben, z. B. versiegelt)', 'Geräteliste mit Seriennummern und Garantie', 'Anleitungen und Notfallplan'] }
+    ],
+    merke: 'Zufriedene Kunden nach der Übergabe sind die beste Werbung.'
   }
 
 };

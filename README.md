@@ -2,7 +2,23 @@
 
 Browsergame für FISI-Klassen zu Lernfeld 2, Kapitel 2.5–2.10. Schülerteams gründen IT-Firmen und konkurrieren in sechs Ausschreibungen um die Aufträge von Marios wachsender Pizzakette.
 
-Stand: Episoden 1–5 (Kapitel 2.5–2.9) spielbar. Episode 6 ist angekündigt.
+Stand: alle 6 Episoden (Kapitel 2.5–2.10) spielbar, dazu Endlosmodus und Urkunden.
+
+| Ep. | Kapitel | Titel |
+| --- | --- | --- |
+| 1 | 2.5 | Der erste Anruf |
+| 2 | 2.6 | Was braucht Mario wirklich? |
+| 3 | 2.7 | Das Pflichtenheft (Geräte aus Mainboard 3D) |
+| 4 | 2.8 | Das Angebot (gemeinsame Geräteliste) |
+| 5 | 2.9 | Einkauf beim Großhändler |
+| 6 | 2.10 | Lieferung und Übergabe |
+
+**Endlosmodus:** Nach der ersten abgeschlossenen Episode gibt es Zusatzaufträge neuer Kunden mit immer neuen Zahlen
+(NPS, Speicher, Leasing, Bezugs- und Verkaufspreis, Stundensatz, Amortisation, Nutzwert, Risiko) und Wiederholungen
+aus den abgeschlossenen Episoden. Trainingspunkte erscheinen in der Rangliste und in der Auswertung.
+
+**Urkunden:** Firmen, die alle Episoden abgeschlossen haben, öffnen ihre Urkunde unter `/urkunde` (Platz 1 der Klasse:
+„Stamm-IT-Partner“). Lehrkräfte drucken alle Urkunden einer Klasse über „Urkunden drucken“ (`/urkunde?class=…`).
 
 ## Starten mit Portainer
 

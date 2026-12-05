@@ -133,3 +133,6 @@ li.lvl-err { color: #ff8a95; } li.lvl-warn { color: var(--yellow); }
 table.dt { font-size: 12px; } table.dt th, table.dt td { padding: 4px 3px; }
 table.dt td.n, table.dt th.n { text-align: right; white-space: nowrap; }
 table.dt tr.sum td { font-weight: 900; border-top: 2px solid var(--yellow); }
+.box.endless { border-color: #24406b; background: #24406b; }
+.box.urk { background: var(--yellow); color: #101225; } .box.urk h2 { color: #101225; }
+a.btn { text-decoration: none; }

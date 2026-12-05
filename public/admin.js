@@ -103,12 +103,12 @@ async function renderClass() {
   if (st.tab === 'matrix') {
     body = `<p class="mute">Prozent der erreichten Punkte je Aufgabe. Klick auf eine Firma zeigt alle Antworten im Detail.</p>
       <div class="legend"><span class="c0">&lt; 40 %</span><span class="c1">40–59 %</span><span class="c2">60–84 %</span><span class="c3">≥ 85 %</span><span class="cw">⏳ Gutachten fehlen</span><span>· nicht bearbeitet</span></div>
-      <div class="matrix"><table><tr><th rowspan="2" style="text-align:left">Firma</th>${d.episodes.map(e => `<th class="ep-h" colspan="${e.tasks.length + 1}">Ep. ${e.nr} · ${esc(e.title)}</th>`).join('')}<th rowspan="2">★</th><th rowspan="2">Zufr.</th><th rowspan="2">Kasse</th><th rowspan="2">Verzug</th></tr>
+      <div class="matrix"><table><tr><th rowspan="2" style="text-align:left">Firma</th>${d.episodes.map(e => `<th class="ep-h" colspan="${e.tasks.length + 1}">Ep. ${e.nr} · ${esc(e.title)}</th>`).join('')}<th rowspan="2">★</th><th rowspan="2">Zufr.</th><th rowspan="2">Kasse</th><th rowspan="2">Verzug</th><th rowspan="2">♾️ Training</th></tr>
       <tr>${d.episodes.map(e => e.tasks.map((t, i) => `<th class="t" title="${esc(t.title)}"><div>${i + 1}. ${esc(t.title)}</div></th>`).join('') + '<th class="t"><div><b>Summe</b></div></th>').join('')}</tr>
       ${d.matrix.map(tm => `<tr><td class="name" data-t="${tm.id}"><span class="sw" style="background:${tm.color}"></span>${esc(tm.name)}<div class="mute">${esc(tm.members.join(', '))}</div></td>
         ${tm.episodes.map(e => e.cells.map(v => v === null ? '<td class="ce">·</td>' : v === 'wait' ? '<td class="cw">⏳</td>' : `<td class="${pctClass(v)}">${v}</td>`).join('') + `<td><b>${de(e.score.points)}/${e.score.max}</b>${e.done ? ' ✓' : ''}</td>`).join('')}
-        <td>${de(tm.values.sterne)}</td><td>${tm.values.zufriedenheit}</td><td>${eu(tm.values.kasse)}</td><td>${tm.values.tage}</td></tr>`).join('')}
-      <tr><td class="name"><b>Ø Klasse</b></td>${d.episodes.map(e => e.tasks.map(t => `<td class="${pctClass(t.avg)}"><b>${t.avg ?? '·'}</b></td>`).join('') + '<td></td>').join('')}<td colspan="4"></td></tr>
+        <td>${de(tm.values.sterne)}</td><td>${tm.values.zufriedenheit}</td><td>${eu(tm.values.kasse)}</td><td>${tm.values.tage}</td><td>${tm.training.count ? `${de(tm.training.points)} P. / ${tm.training.count} Aufträge` : '·'}</td></tr>`).join('')}
+      <tr><td class="name"><b>Ø Klasse</b></td>${d.episodes.map(e => e.tasks.map(t => `<td class="${pctClass(t.avg)}"><b>${t.avg ?? '·'}</b></td>`).join('') + '<td></td>').join('')}<td colspan="5"></td></tr>
       </table></div>`;
   }
   if (st.tab === 'stats') {
@@ -123,14 +123,15 @@ async function renderClass() {
       <td><button class="btn small alt" data-t="${tm.id}">Details</button><button class="btn small red" data-tdel="${tm.id}">Löschen</button></td></tr>`).join('')}</table></div>`;
   }
   if (st.tab === 'students') {
-    body = `<div class="box"><p class="mute">Abgaben = Aufgaben, die die Person für ihre Firma abgeschickt hat. Gutachten = bewertete Texte anderer Firmen. Das zeigt, wer im Team aktiv ist.</p>
-      <table class="rank"><tr><th>Name</th><th>Benutzername</th><th>Firma</th><th class="n">Abgaben</th><th class="n">Gutachten</th><th></th></tr>
-      ${d.students.sort((a, b) => a.name.localeCompare(b.name)).map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.login)}</td><td>${esc(s.team)}</td><td class="n">${s.abgaben}</td><td class="n">${s.gutachten}</td>
+    body = `<div class="box"><p class="mute">Abgaben = Aufgaben, die die Person für ihre Firma abgeschickt hat. Gutachten = bewertete Texte anderer Firmen. Endlos = beantwortete Zusatzaufträge im Endlosmodus. Das zeigt, wer im Team aktiv ist.</p>
+      <table class="rank"><tr><th>Name</th><th>Benutzername</th><th>Firma</th><th class="n">Abgaben</th><th class="n">Gutachten</th><th class="n">Endlos</th><th></th></tr>
+      ${d.students.sort((a, b) => a.name.localeCompare(b.name)).map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.login)}</td><td>${esc(s.team)}</td><td class="n">${s.abgaben}</td><td class="n">${s.gutachten}</td><td class="n">${s.training}</td>
       <td><button class="btn small ghost" data-upw="${s.id}">Passwort</button><button class="btn small ghost" data-kick="${s.id}">aus Firma</button><button class="btn small red" data-udel="${s.id}">Löschen</button></td></tr>`).join('')}</table></div>`;
   }
   if (st.tab === 'ranking') {
     const r = d.ranking;
     body = `<div class="box"><h2>Gesamt</h2><table class="rank"><tr><th>#</th><th>Firma</th><th class="n">★</th><th class="n">Zufr.</th><th class="n">Kasse</th><th class="n">Filialen</th></tr>${r.total.map((x, i) => `<tr><td>${i + 1}</td><td><span class="sw" style="background:${x.color}"></span>${esc(x.team)}</td><td class="n">${de(x.sterne)}</td><td class="n">${x.zufriedenheit}</td><td class="n">${eu(x.kasse)}</td><td class="n">${x.filialen}</td></tr>`).join('')}</table></div>` +
+      (r.training && r.training.length ? `<div class="box"><h2>♾️ Endlosmodus</h2><table class="rank"><tr><th>#</th><th>Firma</th><th class="n">Punkte</th><th class="n">Aufträge</th><th class="n">fehlerfrei</th></tr>${r.training.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.team)}</td><td class="n">${de(x.points)}</td><td class="n">${x.count}</td><td class="n">${x.correct}</td></tr>`).join('')}</table></div>` : '') +
       r.episodes.map(e => `<div class="box"><h2>Ausschreibung Ep. ${e.nr}</h2>${e.done.length ? `<table class="rank">${e.done.map((x, i) => `<tr><td>${i === 0 ? '🥇' : i + 1}</td><td>${esc(x.team)}</td><td class="n">${de(x.points)}/${x.max}</td></tr>`).join('')}</table>` : '<p class="mute">Noch keine Abgaben.</p>'}</div>`).join('');
   }
   if (st.tab === 'settings') {
@@ -144,7 +145,7 @@ async function renderClass() {
   }
   app.innerHTML = header() + `<p><button class="btn small ghost" id="bk">◀ Klassen</button></p>
     <div class="row"><div class="grow"><h1 style="margin:0">${esc(c.name)} <span class="mute">${esc(c.year)}</span></h1><div class="mute">Klassencode <b>${esc(c.code)}</b> · ${c.users} Schüler · ${c.teams} Firmen</div></div>
-    <a class="btn small green" href="/api/t/class/${c.id}/export/results">⬇ Ergebnisse (CSV)</a><a class="btn small green" href="/api/t/class/${c.id}/export/texts">⬇ Freitexte (CSV)</a></div>
+    <a class="btn small" href="/urkunde?class=${c.id}" target="_blank">🏆 Urkunden drucken</a><a class="btn small green" href="/api/t/class/${c.id}/export/results">⬇ Ergebnisse (CSV)</a><a class="btn small green" href="/api/t/class/${c.id}/export/texts">⬇ Freitexte (CSV)</a></div>
     <div class="row" style="margin:10px 0">${tabs.map(([k, l]) => `<button class="btn small ${st.tab === k ? '' : 'ghost'}" data-tab="${k}">${l}</button>`).join('')}</div>${body}`;
   bindHeader();
   $('#bk').onclick = () => go('classes');

@@ -22,10 +22,11 @@ const SPRITES = {
   'Chefin eurer Firma': ['............', '...pppppp...', '..pppppppp..', '..pssssssp..', '..pskssksp..', '..pssssssp..', '..pssrrssp..', '...ssssss...', '....ssss....', '..uuuuuuuu..', '.uuuuwwuuuu.', '.uuuuuuuuuu.'],
   'Luigi': ['............', '...wwwwww...', '..wwwwwwww..', '..wwwwwwww..', '..ssssssss..', '..skssssks..', '..ssssssss..', '..smmmmmms..', '...ssssss...', '..wwwwwwww..', '.wwwrwwrwww.', '.wwwwwwwwww.'],
   'Aylin': ['............', '...mmmmmm...', '..mmmmmmmm..', '.mmssssssmm.', '.mskssssksm.', '.mssssssssm.', '.mssrrrrssm.', '.m.ssssss.m.', '....ssss....', '..gggggggg..', '.ggggyygggg.', '.gggggggggg.'],
+  'Kunde': ['............', '...bbbbbb...', '..bbbbbbbb..', '..bssssssb..', '..skssssks..', '..ssssssss..', '..ssrrrrss..', '...ssssss...', '....ssss....', '..pppppppp..', '.pppppwpppp.', '.pppppppppp.'],
   'Großhändler': ['............', '...oooooo...', '..oooooooo..', '.oooooooooo.', '..ssssssss..', '..skssssks..', '..ssssssss..', '..ssbbbbss..', '...ssssss...', '..dddddddd..', '.ddddyddddd.', '.dddddddddd.']
 };
 function spriteURL(who) {
-  const sp = SPRITES[who] || SPRITES['Erzähler'];
+  const sp = SPRITES[who] || SPRITES[/^(Frau|Herr|Dr\.)/.test(who) ? 'Kunde' : 'Erzähler'];
   const c = document.createElement('canvas'); c.width = 12; c.height = 12;
   const x = c.getContext('2d');
   sp.forEach((row, y) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, y, 1, 1); } }));
@@ -93,7 +94,7 @@ function render() {
   nav();
   if (!state.me) return renderAuth();
   if (!state.me.team) return renderTeamSetup();
-  ({ home: renderHome, episode: renderEpisode, reviews: renderReviews, ranking: renderRanking, lexikon: renderLexikon }[state.view] || renderHome)();
+  ({ home: renderHome, episode: renderEpisode, reviews: renderReviews, ranking: renderRanking, lexikon: renderLexikon, training: renderTraining }[state.view] || renderHome)();
 }
 
 function renderAuth(mode = 'login') {
@@ -168,10 +169,14 @@ function renderHome() {
         <div class="grow"><div class="t">${esc(e.title)}</div><div class="mute">Kap. ${esc(e.kapitel)} · ${esc(e.teaser)}</div>
         ${e.ready ? `<div class="mute">${s.answered} Aufgaben bearbeitet · ${String(s.score.points).replace('.', ',')} / ${s.score.max} Punkte${s.score.pending ? ` (+${s.score.pending} in Begutachtung)` : ''}</div>` : '<div class="mute">🔒 Kommt bald</div>'}</div>
       </div>`; }).join('')}
+    ${t.doneCount ? `<div class="box endless"><h2>♾️ Endlosmodus</h2><p>Neue Kunden haben von euch gehört! Zusatzaufträge mit immer neuen Zahlen und Wiederholungen aus ${t.doneCount === 6 ? 'allen Episoden' : 'euren abgeschlossenen Episoden'}.</p>
+      <p class="mute">${t.training.count} Aufträge erledigt · ${String(t.training.points).replace('.', ',')} Trainingspunkte · ${t.training.correct} fehlerfrei</p><button class="btn alt" id="tr">Zusatzauftrag holen</button></div>` : ''}
+    ${t.complete ? `<div class="box urk"><h2>🏆 Projekt abgeschlossen!</h2><p>Marios Pizzakette ist komplett ausgestattet. Holt euch eure Urkunde.</p><a class="btn" href="/urkunde">Urkunde ansehen</a></div>` : ''}
     <h2>Abzeichen</h2>
     <div class="badges">${t.badges.length ? t.badges.map(b => `<span class="badge">${b.icon} ${esc(b.name)}</span>`).join('') : '<span class="mute">Noch keine – los geht\'s!</span>'}</div>
     <p><button class="btn ghost small" id="lv">Team verlassen</button> <button class="btn ghost small" id="lo">Abmelden</button></p>`;
   drawMap($('#map'), t);
+  if ($('#tr')) $('#tr').onclick = () => go('training', { trainingResult: null });
   app.querySelectorAll('[data-ep]').forEach(el => el.onclick = () => openEpisode(el.dataset.ep));
   $('#lo').onclick = logout;
   $('#lv').onclick = async () => { if (confirm('Team wirklich verlassen? Der Fortschritt bleibt beim Team.')) { await api('/team/leave', {}); await boot(); } };
@@ -352,14 +357,35 @@ function bindTask(t) {
     if (t.type === 'number') body.value = $('#num').value;
     if (t.type === 'text') body.text = $('#txt').value;
     if (t.type === 'gantt') { body.starts = state.gantt || {}; if (Object.keys(body.starts).length < t.activities.length) return showErr($('#msg'), new Error('Bitte alle Vorgänge einplanen.')); }
-    if (!confirm('Endgültig abgeben?')) return;
+    if (state.view !== 'training' && !confirm('Endgültig abgeben?')) return;
     sub.disabled = true;
     try {
+      if (state.view === 'training') {
+        const r = await api('/training/answer', body);
+        state.gantt = null; state.order = null; state.selectPick = null;
+        state.trainingResult = r; render(); return;
+      }
       const r = await api(`/episode/${state.ep.id}/answer/${t.id}`, body);
       state.me.team = r.team; state.gantt = null; state.order = null; state.konfig = null; state.selectPick = null;
       await reloadEpisode(); render();
     } catch (e) { sub.disabled = false; showErr($('#msg'), e); if (e.status === 400 && /schon abgegeben/.test(e.message)) { await reloadEpisode(); render(); } }
   };
+}
+
+// ---------- Endlosmodus ----------
+async function renderTraining() {
+  const res = state.trainingResult;
+  let d;
+  if (res) d = { stats: res.stats, task: res.task, available: true };
+  else { app.innerHTML = '<p class="blink">Neuer Auftrag kommt …</p>'; try { d = await api('/training'); } catch (e) { return showErr(app, e); } }
+  if (!d.available || !d.task) { app.innerHTML = '<h1>♾️ Endlosmodus</h1><div class="box">Schließt zuerst eine Episode ab – dann gibt es Zusatzaufträge.</div>'; return; }
+  app.innerHTML = `<div class="row"><button class="btn ghost small" id="bk">◀ Firma</button><div class="grow"><b>♾️ ENDLOSMODUS</b><div class="mute">${d.stats.count} Aufträge · ${String(d.stats.points).replace('.', ',')} Punkte · ${d.stats.correct} fehlerfrei</div></div></div>${taskHTML(d.task)}
+    ${res ? '' : '<p><button class="btn ghost small" id="skip">Auftrag überspringen</button></p>'}`;
+  $('#bk').onclick = async () => { await boot(); go('home'); };
+  bindTask(d.task);
+  if ($('#nx')) { $('#nx').textContent = 'Nächster Auftrag ▶'; $('#nx').onclick = () => { state.trainingResult = null; render(); window.scrollTo(0, 0); }; }
+  if ($('#skip')) $('#skip').onclick = async () => { await api('/training/skip', {}); state.trainingResult = null; render(); };
+  const hint = app.querySelector('.box > p.mute:last-child'); if (hint && /nur einmal/.test(hint.textContent)) hint.remove();
 }
 
 // ---------- Gutachten ----------
@@ -395,6 +421,7 @@ async function renderRanking() {
     $('#rk').innerHTML = `<div class="box"><h2>Gesamt</h2><table class="rank"><tr><th>#</th><th>Firma</th><th class="n">★</th><th class="n">Zufr.</th><th class="n">Kasse</th><th class="n">🍕</th></tr>
       ${d.total.map((r, i) => `<tr><td>${i + 1}</td><td>${sw(r.color)}${esc(r.team)}</td><td class="n">${r.sterne.toLocaleString('de-DE')}</td><td class="n">${r.zufriedenheit}</td><td class="n">${euro(r.kasse)}</td><td class="n">${r.filialen}</td></tr>`).join('')}</table></div>
       ${d.episodes.map(ep => `<div class="box"><h2>Ausschreibung Ep. ${ep.nr}: ${esc(ep.title)}</h2>${ep.done.length ? `<table class="rank">${ep.done.map((r, i) => `<tr><td>${i === 0 ? '🥇 Auftrag' : i + 1}</td><td>${sw(r.color)}${esc(r.team)}</td><td class="n">${String(r.points).replace('.', ',')} / ${r.max}</td></tr>`).join('')}</table>` : '<p class="mute">Noch keine Firma hat abgegeben.</p>'}</div>`).join('')}
+      ${d.training && d.training.length ? `<div class="box"><h2>♾️ Endlosmodus</h2><table class="rank"><tr><th>#</th><th>Firma</th><th class="n">Punkte</th><th class="n">Aufträge</th><th class="n">fehlerfrei</th></tr>${d.training.map((r, i) => `<tr><td>${i + 1}</td><td>${sw(r.color)}${esc(r.team)}</td><td class="n">${String(r.points).replace('.', ',')}</td><td class="n">${r.count}</td><td class="n">${r.correct}</td></tr>`).join('')}</table></div>` : ''}
       <p class="mute">Die Firma mit den meisten Punkten einer Episode bekommt den Auftrag. Gutachten-Punkte zählen, sobald zwei Gutachten vorliegen.</p>`;
   } catch (e) { showErr($('#rk'), e); }
 }

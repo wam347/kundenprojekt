@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { EPISODES, LEXIKON } = require('./episodes');
 const MB = require('./mainboard');
 const RULES = require('./vendor/konfig-rules');
+const TRAINING = require('./training');
 
 const PORT = process.env.PORT || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -108,6 +109,7 @@ function taskFor(team, ep, task) {
   const seed = seedOf(team.id + ':' + ep.id + ':' + task.id);
   let t = task;
   if (task.variants) { const v = task.variants[seed % task.variants.length]; t = Object.assign({}, task, v, { variants: undefined }); }
+  if (!task.live && !task.generate) return shuffleOrder(t, seed);
   if (task.live) {
     // Preise aus dem Katalog beim ersten Öffnen einfrieren, damit sich die Aufgabe für das Team nicht mehr ändert
     team.frozen = team.frozen || {};
@@ -127,6 +129,15 @@ function taskFor(team, ep, task) {
     }
     t = Object.assign({}, task, team.frozen[key]);
   } else if (task.generate) t = Object.assign({}, task, task.generate(seed));
+  return shuffleOrder(t, seed);
+}
+// Variante und gemischte Reihenfolge für einen beliebigen Seed (Endlosmodus)
+function taskWithSeed(task, seed) {
+  let t = task;
+  if (task.variants) { const v = task.variants[seed % task.variants.length]; t = Object.assign({}, task, v, { variants: undefined }); }
+  return shuffleOrder(t, seed);
+}
+function shuffleOrder(t, seed) {
   if (t.type === 'order') {
     // gemischte Reihenfolge je Team, nie schon richtig sortiert
     const idx = t.steps.map((_, i) => i); let r = seed || 1;
@@ -317,7 +328,7 @@ function badgesOf(team) {
 
 function teamView(team, withMembers = true) {
   const members = withMembers ? db.users.filter(u => u.teamId === team.id).map(userName) : undefined;
-  return { id: team.id, name: team.name, color: team.color, code: team.code, members, values: computeValues(team), badges: badgesOf(team),
+  return { id: team.id, name: team.name, color: team.color, code: team.code, members, values: computeValues(team), badges: badgesOf(team), training: trainingStats(team), complete: allDone(team), doneCount: doneEpisodes(team).length,
     episodes: EPISODES.map(ep => ({ id: ep.id, done: !!(team.progress[ep.id] && team.progress[ep.id].done), answered: team.progress[ep.id] ? Object.keys(team.progress[ep.id].answers).length : 0, score: episodeScore(team, ep) })) };
 }
 
@@ -329,7 +340,32 @@ function ranking(classId) {
   });
   const total = teams.map(t => { const v = computeValues(t); return { team: t.name, color: t.color, sterne: v.sterne, zufriedenheit: v.zufriedenheit, kasse: v.kasse, tage: v.tage, filialen: 1 + EPISODES.filter(e => t.progress[e.id] && t.progress[e.id].done).length }; })
     .sort((a, b) => b.sterne - a.sterne || b.kasse - a.kasse);
-  return { episodes: eps, total };
+  const training = teams.filter(t => t.training && t.training.count).map(t => ({ team: t.name, color: t.color, ...trainingStats(t) })).sort((a, b) => b.points - a.points);
+  return { episodes: eps, total, training };
+}
+
+// ---------- Endlosmodus ----------
+const doneEpisodes = team => EPISODES.filter(e => e.ready && team.progress[e.id] && team.progress[e.id].done).map(e => e.id);
+const trainingOf = team => (team.training = team.training || { points: 0, count: 0, correct: 0, current: null, history: [] });
+function trainingTaskObj(cur) {
+  if (!cur) return null;
+  if (cur.kind === 'gen') return cur.data;
+  const ep = episodeOf(cur.ep); const base = ep && ep.tasks.find(t => t.id === cur.task); if (!base) return null;
+  return Object.assign({}, taskWithSeed(base, cur.seed), { id: 'w' + cur.seed, points: 3, title: `Wiederholung Ep. ${ep.nr}: ${base.title}` });
+}
+function trainingStats(team) { const tr = trainingOf(team); return { points: Math.round(tr.points * 10) / 10, count: tr.count, correct: tr.correct }; }
+
+// ---------- Urkunden ----------
+const allDone = team => EPISODES.filter(e => e.ready).every(e => team.progress[e.id] && team.progress[e.id].done);
+function urkundeOf(team) {
+  const cls = db.classes.find(c => c.id === team.classId);
+  const rk = ranking(team.classId).total; const pos = rk.findIndex(r => r.team === team.name) + 1;
+  const v = computeValues(team);
+  const pts = EPISODES.filter(e => e.ready).reduce((a, e) => { const s = episodeScore(team, e); return { p: a.p + s.points, m: a.m + s.max }; }, { p: 0, m: 0 });
+  const wins = ranking(team.classId).episodes.filter(e => e.done[0] && e.done[0].team === team.name).length;
+  return { team: team.name, color: team.color, members: db.users.filter(u => u.teamId === team.id).map(u => `${u.first} ${u.last}`), klasse: cls ? `${cls.name} (${cls.year})` : '',
+    platz: pos, teams: rk.length, sieger: pos === 1, complete: allDone(team), values: v, punkte: Math.round(pts.p * 10) / 10, max: pts.m, ausschreibungen: wins,
+    filialen: 1 + doneEpisodes(team).length, badges: badgesOf(team), training: trainingStats(team), datum: new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) };
 }
 
 // ---------- Auswertung für Lehrkräfte ----------
@@ -346,7 +382,7 @@ function classReport(cls) {
   const matrix = teams.map(tm => ({
     id: tm.id, name: tm.name, color: tm.color, code: tm.code,
     members: users.filter(u => u.teamId === tm.id).map(u => `${u.first} ${u.last}`),
-    values: computeValues(tm),
+    values: computeValues(tm), training: trainingStats(tm),
     episodes: episodes.map(e => {
       const ep = episodeOf(e.id); const pr = tm.progress[ep.id];
       return { id: ep.id, score: episodeScore(tm, ep), done: !!(pr && pr.done), cells: ep.tasks.map(t => { const a = pr && pr.answers[t.id]; if (!a) return null; const r = answerRatio(t, a); return r === null ? 'wait' : Math.round(r * 100); }) };
@@ -356,8 +392,9 @@ function classReport(cls) {
     let abgaben = 0, gutachten = 0;
     for (const tm of teams) for (const pr of Object.values(tm.progress)) for (const a of Object.values(pr.answers)) if (a.byId === u.id) abgaben++;
     for (const s of db.submissions) gutachten += s.reviews.filter(r => r.byId === u.id).length;
+    let training = 0; for (const tm of teams) for (const h of (tm.training && tm.training.history) || []) if (h.byId === u.id) training++;
     const tm = teamOf(u);
-    return { id: u.id, name: `${u.first} ${u.last}`, login: u.login, team: tm ? tm.name : '–', abgaben, gutachten, created: u.created };
+    return { id: u.id, name: `${u.first} ${u.last}`, login: u.login, team: tm ? tm.name : '–', abgaben, gutachten, training, created: u.created };
   });
   return { class: classInfo(cls), episodes, matrix, students, ranking: ranking(cls.id) };
 }
@@ -511,6 +548,7 @@ async function teacherApi(req, res, p, m) {
     db.classes = db.classes.filter(c => c.id !== cls.id); save();
     return send(res, 200, { ok: true, removedTeams: tIds.length });
   }
+  if (sub === 'urkunden' && m === 'GET') return send(res, 200, { klasse: `${cls.name} (${cls.year})`, urkunden: db.teams.filter(t => t.classId === cls.id).map(urkundeOf) });
   if (sub === 'export/results') return sendCsv(res, `ergebnisse-${cls.name}.csv`, ['Firma', 'Mitglieder', 'Episode', 'Aufgabe', 'Max. Punkte', 'Punkte', 'Abgegeben von', 'Zeitpunkt'], resultRows(cls));
   if (sub === 'export/texts') {
     const rows = db.submissions.filter(sb => sb.classId === cls.id).map(sb => {
@@ -680,6 +718,29 @@ async function api(req, res, url) {
     return send(res, 200, { done: pr.done, team: teamView(team) });
   }
 
+  // ---- Endlosmodus ----
+  if (p === '/training' && m === 'GET') {
+    const done = doneEpisodes(team); const tr = trainingOf(team);
+    if (!done.length) return send(res, 200, { available: false, stats: trainingStats(team) });
+    if (!tr.current || !trainingTaskObj(tr.current)) { tr.current = TRAINING.newTask(done, EPISODES); save(); }
+    const t = trainingTaskObj(tr.current);
+    return send(res, 200, { available: true, eps: done.length, stats: trainingStats(team), task: t ? publicTask(t) : null, history: tr.history.slice(-8).reverse() });
+  }
+  if (p === '/training/answer' && m === 'POST') {
+    const tr = trainingOf(team); const t = trainingTaskObj(tr.current);
+    if (!t) return send(res, 400, { error: 'Kein offener Zusatzauftrag.' });
+    const b = await readBody(req); let r;
+    try { r = evaluate(t, b); } catch (e) { return send(res, 400, { error: e.message }); }
+    const ratio = Math.round(r.ratio * 1000) / 1000;
+    tr.points += ratio * 3; tr.count++; if (ratio >= 0.999) tr.correct++;
+    tr.history.push({ at: Date.now(), title: t.title, ratio, by: userName(user), byId: user.id }); if (tr.history.length > 200) tr.history.shift();
+    const pub = publicTask(t); pub.result = { ratio, points: Math.round(ratio * 30) / 10, feedback: r.feedback, solution: r.solution, payload: b, by: userName(user), extra: r.extra };
+    tr.current = null; save();
+    return send(res, 200, { task: pub, stats: trainingStats(team) });
+  }
+  if (p === '/training/skip' && m === 'POST') { const tr = trainingOf(team); tr.current = null; save(); return send(res, 200, { ok: true }); }
+  if (p === '/urkunde' && m === 'GET') return send(res, 200, urkundeOf(team));
+
   // ---- Peer-Review ----
   if (p === '/reviews' && m === 'GET') {
     const mine = db.submissions.filter(sb => sb.teamId !== team.id && sb.reviews.length < REVIEWS_NEEDED && typeof sb.teacherRatio !== 'number' && !sb.reviews.some(r => r.teamId === team.id));
@@ -715,6 +776,7 @@ function serveStatic(req, res, url) {
   let f = decodeURIComponent(url.pathname);
   if (f === '/') f = '/index.html';
   if (f === '/admin' || f === '/lehrer') f = '/admin.html';
+  if (f === '/urkunde') f = '/urkunde.html';
   const full = path.normalize(path.join(PUBLIC, f));
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(full, (err, data) => {
