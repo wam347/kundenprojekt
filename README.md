@@ -2,7 +2,7 @@
 
 Browsergame für FISI-Klassen zu Lernfeld 2, Kapitel 2.5–2.10. Schülerteams gründen IT-Firmen und konkurrieren in sechs Ausschreibungen um die Aufträge von Marios wachsender Pizzakette.
 
-Stand: Episoden 1–4 (Kapitel 2.5–2.8) spielbar. Episoden 5 und 6 sind angekündigt.
+Stand: Episoden 1–5 (Kapitel 2.5–2.9) spielbar. Episode 6 ist angekündigt.
 
 ## Starten mit Portainer
 

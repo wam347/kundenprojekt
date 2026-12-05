@@ -874,6 +874,221 @@ const ep4 = {
   ]
 };
 
+// ===================================================================
+// Episode 5 – Kapitel 2.9 (Lieferanten leiten ihre Preise aus dem Mainboard-3D-Katalog ab)
+// ===================================================================
+const LIEF = [
+  { id: 'A', name: 'TechDirekt Online GmbH', faktor: 0.95, rabatt: 0, skonto: 3, fracht: 79, tage: 14, ziel: '14 Tage', service: 'Einsenden an das Zentrallager', kurzService: 'Einsenden', bewertung: '3,6/5' },
+  { id: 'B', name: 'Allgäu IT-Distribution KG', faktor: 1.00, rabatt: 8, skonto: 2, fracht: 0, tage: 3, ziel: '30 Tage', service: 'Vor-Ort-Austausch am nächsten Werktag', kurzService: 'Vor-Ort', bewertung: '4,7/5' },
+  { id: 'C', name: 'MegaByte Handels AG', faktor: 1.02, rabatt: 15, skonto: 2, fracht: 39, tage: 7, ziel: '10 Tage', service: 'Einsenden an den Hersteller', kurzService: 'Hersteller', bewertung: '3,9/5' }
+];
+const NWA = { krit: [['Preis (Bezugspreis)', 40], ['Lieferzeit', 25], ['Service und Garantie', 20], ['Zuverlässigkeit (Bewertungen)', 15]],
+  punkte: { A: [5, 2, 4, 6], B: [8, 10, 9, 8], C: [10, 6, 3, 4] } };
+const nwOf = id => r2(NWA.krit.reduce((a, k, i) => a + k[1] / 100 * NWA.punkte[id][i], 0));
+
+function basis5() {
+  const b4 = basis4();
+  const lief = LIEF.map(l => {
+    const lp = r2(b4.L * l.faktor), zep = r2(lp * (1 - l.rabatt / 100)), bep = r2(zep * (1 - l.skonto / 100)), bp = r2(bep + l.fracht);
+    return Object.assign({}, l, { lp, zep, bep, bp });
+  });
+  return { rows: b4.rows, L: b4.L, lief, version: MB.status().version };
+}
+const liefTable = b => [
+  { title: 'Angebote der Großhändler – Preise (gesamte Geräteliste)', head: ['', 'Listenpreis', 'Rabatt', 'Skonto', 'Fracht'], num: [1, 2, 3, 4],
+    rows: b.lief.map(l => [l.id, eur(l.lp), pz(l.rabatt), pz(l.skonto), l.fracht ? eur(l.fracht) : 'frei']) },
+  { title: 'Lieferung und Service', head: ['', 'Lieferzeit', 'Ziel', 'Service', 'Bewertung'], plain: true,
+    rows: b.lief.map(l => [l.id, l.tage + ' Tage', l.ziel, l.kurzService, l.bewertung]),
+    note: b.lief.map(l => `${l.id} = ${l.name} (Service: ${l.service})`).join(' · ') + `. Katalogpreis der Geräteliste: ${eur(b.L)}.` }
+];
+const bezugExplain = l => `${eur(l.lp)} − ${pz(l.rabatt)} Rabatt = ${eur(l.zep)} − ${pz(l.skonto)} Skonto = ${eur(l.bep)} + Fracht ${eur(l.fracht)} = Bezugspreis ${eur(l.bp)}.`;
+
+const ep5 = {
+  id: 'ep5', nr: 5, kapitel: '2.9', ready: true, revenue: 3500, basis: basis5,
+  title: 'Einkauf beim Großhändler',
+  teaser: 'Drei Großhändler, drei Angebote: Beschaffung planen, Angebote vergleichen, Nutzwertanalyse, Verträge und AGB.',
+  intro: [
+    { who: MARIO, text: 'Ich habe unterschrieben – jetzt liefert mir pünktlich, die Eröffnung steht!' },
+    { who: CHEFIN, text: 'Wir kaufen die Geräte nicht blind beim erstbesten Händler. Drei Großhändler haben uns Angebote geschickt. Wir vergleichen genau – Preis ist nicht alles.' }
+  ],
+  outro: [
+    { who: CHEFIN, text: 'Gut eingekauft! Die Ware ist geprüft und eingelagert.' },
+    { who: 'Erzähler', text: 'Die fünfte Filiale steht auf eurer Stadtkarte. Jetzt fehlt nur noch die Lieferung und Übergabe.' }
+  ],
+  tasks: [
+    {
+      id: 'prozess5', type: 'order', points: 8, lexikon: 'beschaffung',
+      title: 'Der Beschaffungsprozess',
+      scene: [{ who: CHEFIN, text: 'Unsere Einkaufs-Checkliste ist durcheinandergeraten. Bringt die Schritte in die richtige Reihenfolge!' }],
+      question: 'Sortiert die Schritte des Beschaffungsprozesses.',
+      steps: [
+        'Bedarf ermitteln (Was, wie viel, bis wann?)',
+        'Bezugsquellen ermitteln (Lieferantenkartei, Internet, Messen)',
+        'Anfragen an mehrere Lieferanten senden',
+        'Angebote vergleichen (quantitativ und qualitativ)',
+        'Bestellung an den ausgewählten Lieferanten senden',
+        'Auftragsbestätigung prüfen',
+        'Wareneingang prüfen (Menge, Beschädigung, Mängel)',
+        'Rechnung prüfen und fristgerecht bezahlen'
+      ],
+      explain: 'Die Beschaffung beginnt mit dem Bedarf und endet erst mit der geprüften Rechnung. Wareneingangs- und Rechnungsprüfung gehören dazu, denn Mängel müssen sofort gemeldet werden.'
+    },
+    {
+      id: 'planung', type: 'match', points: 5, lexikon: 'beschaffung',
+      title: 'Die Beschaffungsplanung',
+      scene: [{ who: CHEFIN, text: 'Bevor wir anfragen, planen wir. Welche Frage gehört zu welchem Teil der Planung?' }],
+      question: 'Ordnet jede Überlegung dem passenden Bereich der Beschaffungsplanung zu.',
+      categories: ['Bedarfs- und Mengenplanung', 'Zeitplanung', 'Bezugsquellenplanung', 'Kostenplanung'],
+      items: [
+        { text: 'Wir brauchen 2 Tablets für Fahrer – plus 1 Ersatzgerät für Ausfälle?', answer: 'Bedarfs- und Mengenplanung' },
+        { text: 'Die Geräte müssen spätestens 5 Tage vor der Eröffnung da sein, damit wir sie einrichten können.', answer: 'Zeitplanung' },
+        { text: 'Welche Großhändler führen robuste Tablets und liefern in die Region?', answer: 'Bezugsquellenplanung' },
+        { text: 'Wie hoch darf der Bezugspreis sein, damit unsere Kalkulation aus Episode 4 aufgeht?', answer: 'Kostenplanung' },
+        { text: 'Bestellen wir alles auf einmal oder in zwei Lieferungen?', answer: 'Bedarfs- und Mengenplanung' }
+      ],
+      explain: 'Die Beschaffungsplanung klärt: Was und wie viel (Bedarf/Menge), wann (Zeit), bei wem (Bezugsquelle) und zu welchen Kosten.'
+    },
+    {
+      id: 'vertragsschluss', type: 'match', points: 4, lexikon: 'vertragsschluss',
+      title: 'Wann ist der Vertrag geschlossen?',
+      scene: [{ who: CHEFIN, text: 'Wichtig: Ab wann sind wir rechtlich gebunden?' }],
+      question: 'Ordnet jedem Schritt die rechtliche Bedeutung zu.',
+      categories: ['unverbindlich', 'verbindlicher Antrag', 'Annahme – Kaufvertrag kommt zustande'],
+      items: [
+        { text: 'Eure Anfrage bei drei Großhändlern', answer: 'unverbindlich' },
+        { text: 'Ein Katalog oder eine Werbeanzeige des Großhändlers', answer: 'unverbindlich' },
+        { text: 'Das Angebot des Großhändlers an euch mit Preis und Frist', answer: 'verbindlicher Antrag' },
+        { text: 'Eure Bestellung, die genau dem Angebot entspricht', answer: 'Annahme – Kaufvertrag kommt zustande' }
+      ],
+      explain: 'Ein Vertrag entsteht durch zwei übereinstimmende Willenserklärungen: Antrag und Annahme. Anfragen und Kataloge sind nur Aufforderungen, ein Angebot abzugeben. Bestellt man ohne vorheriges Angebot, ist die Bestellung der Antrag – dann schließt erst die Auftragsbestätigung den Vertrag.'
+    },
+    {
+      id: 'bezugB', type: 'number', points: 5, lexikon: 'angebotsvergleich', unit: '€', live: true,
+      title: 'Angebotsvergleich: Großhändler B',
+      scene: [{ who: CHEFIN, text: 'Für Großhändler A habe ich den Bezugspreis schon ausgerechnet. Macht ihr B!' }],
+      hint: 'Listenpreis − Rabatt = Zieleinkaufspreis − Skonto = Bareinkaufspreis + Fracht = Bezugspreis. Jeden Schritt auf Cent runden.',
+      generate(seed, b) {
+        const A = b.lief[0], B = b.lief[1];
+        return { table: liefTable(b), question: `Beispiel Großhändler A: ${bezugExplain(A)} Berechnet den Bezugspreis bei Großhändler B (${B.name}).`, answer: B.bp, tolerance: 0.5, explain: 'Großhändler B: ' + bezugExplain(B) };
+      }
+    },
+    {
+      id: 'bezugC', type: 'number', points: 5, lexikon: 'angebotsvergleich', unit: '€', live: true,
+      title: 'Angebotsvergleich: Großhändler C',
+      scene: [{ who: CHEFIN, text: 'Und jetzt C – der hat den höchsten Listenpreis, aber auch den höchsten Rabatt.' }],
+      hint: 'Gleicher Rechenweg wie bei B.',
+      generate(seed, b) {
+        const C = b.lief[2];
+        return { table: liefTable(b), question: `Berechnet den Bezugspreis bei Großhändler C (${C.name}). Welcher Großhändler ist danach rein rechnerisch am günstigsten?`, answer: C.bp, tolerance: 0.5,
+          explain: 'Großhändler C: ' + bezugExplain(C) + ` Vergleich: A ${eur(b.lief[0].bp)}, B ${eur(b.lief[1].bp)}, C ${eur(C.bp)} – rein rechnerisch ist ${[...b.lief].sort((x, y) => x.bp - y.bp)[0].id} am günstigsten.` };
+      }
+    },
+    {
+      id: 'nutzwert', type: 'number', points: 5, lexikon: 'nutzwertanalyse', unit: 'Punkte', live: true,
+      title: 'Die Nutzwertanalyse',
+      scene: [{ who: MARIO, text: 'Hauptsache, die Geräte sind rechtzeitig da. Wenn ein Tablet kaputtgeht, brauche ich sofort Ersatz!' }],
+      hint: 'Nutzwert = Summe aus (Gewichtung × Punkte). Gewichtung als Dezimalzahl, z. B. 40 % = 0,4. Auf zwei Nachkommastellen runden.',
+      generate(seed, b) {
+        return {
+          table: { title: 'Bewertung (Punkte 1–10, 10 = sehr gut)', head: ['Kriterium', 'Gewicht', 'A', 'B', 'C'], num: [1, 2, 3, 4], plain: true,
+            rows: NWA.krit.map((k, i) => [k[0], pz(k[1]), String(NWA.punkte.A[i]), String(NWA.punkte.B[i]), String(NWA.punkte.C[i])]).concat([['Nutzwert', '100 %', String(nwOf('A')).replace('.', ','), '?', String(nwOf('C')).replace('.', ',')]]),
+            note: `Bezugspreise: A ${eur(b.lief[0].bp)}, B ${eur(b.lief[1].bp)}, C ${eur(b.lief[2].bp)}. Lieferzeiten: A 14, B 3, C 7 Tage.` },
+          question: 'Berechnet den Nutzwert von Großhändler B.', answer: nwOf('B'), tolerance: 0.01,
+          explain: 'Nutzwert B = ' + NWA.krit.map((k, i) => `${String(k[1] / 100).replace('.', ',')} × ${NWA.punkte.B[i]}`).join(' + ') + ` = ${String(nwOf('B')).replace('.', ',')}. Zum Vergleich: A ${String(nwOf('A')).replace('.', ',')}, C ${String(nwOf('C')).replace('.', ',')}.`
+        };
+      }
+    },
+    {
+      id: 'wahl', type: 'decision', points: 4, lexikon: 'nutzwertanalyse',
+      title: 'Bei wem bestellt ihr?',
+      scene: [{ who: CHEFIN, text: 'C ist am billigsten, B hat den höchsten Nutzwert. Wie entscheiden wir?' }],
+      question: 'Bei welchem Großhändler bestellt ihr – und warum?',
+      options: [
+        { text: 'Bei A – der Listenpreis ist am niedrigsten.', score: 0, effects: { tage: 8 }, feedback: 'Der niedrige Listenpreis täuscht: Ohne Rabatt und mit Fracht ist A am teuersten, und 14 Tage Lieferzeit gefährden die Eröffnung.' },
+        { text: 'Bei B – höchster Nutzwert: schnelle Lieferung, Vor-Ort-Austausch, zuverlässig. Der Mehrpreis ist durch die Sicherheit für Marios Eröffnung gerechtfertigt.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Richtig: Die Nutzwertanalyse bezieht die qualitativen Kriterien mit ein, die Mario wichtig sind.' },
+        { text: 'Bei C – Preis ist das Einzige, was zählt.', score: 0.4, effects: { kasse: 150, zufriedenheit: -4 }, feedback: 'Günstig im Einkauf, aber schlechter Service. Fällt ein Tablet aus, wartet Mario lange auf Ersatz.' },
+        { text: 'Bei allen dreien je ein Drittel bestellen.', score: 0.2, effects: { tage: 3 }, feedback: 'Drei Lieferungen, drei Rechnungen, drei Ansprechpartner – das erhöht nur den Aufwand.' }
+      ],
+      explain: 'Der quantitative Angebotsvergleich zeigt nur den Preis. Die Nutzwertanalyse bewertet zusätzlich qualitative Kriterien (Lieferzeit, Service, Zuverlässigkeit) nach ihrer Wichtigkeit.'
+    },
+    {
+      id: 'vertragsarten', type: 'match', points: 5, lexikon: 'vertragsarten',
+      title: 'Welcher Vertrag ist das?',
+      scene: [{ who: CHEFIN, text: 'In diesem Projekt schließen wir viele Verträge. Welche Vertragsart ist es jeweils?' }],
+      question: 'Ordnet jeden Vorgang der passenden Vertragsart (BGB) zu.',
+      categories: ['Kaufvertrag', 'Werkvertrag', 'Dienstvertrag', 'Mietvertrag', 'Lizenzvertrag'],
+      items: [
+        { text: 'Ihr kauft die Geräte beim Großhändler.', answer: 'Kaufvertrag' },
+        { text: 'Ihr schuldet Mario ein fertig eingerichtetes, funktionierendes Kassennetzwerk.', answer: 'Werkvertrag' },
+        { text: 'Mario bucht 10 Stunden Telefon-Support pro Monat – ohne bestimmten Erfolg.', answer: 'Dienstvertrag' },
+        { text: 'Für das Stadtfest leiht Mario gegen Entgelt zwei Kassen für ein Wochenende.', answer: 'Mietvertrag' },
+        { text: 'Mario erhält das Nutzungsrecht an der Kassensoftware GastroKasse Pro 5.', answer: 'Lizenzvertrag' }
+      ],
+      explain: 'Kauf: Eigentum gegen Geld (§ 433 BGB). Werk: ein Erfolg wird geschuldet (§ 631). Dienst: Tätigkeit wird geschuldet, kein Erfolg (§ 611). Miete: Gebrauch auf Zeit gegen Entgelt (§ 535). Lizenz: Nutzungsrecht an Software.'
+    },
+    {
+      id: 'agb', type: 'mc', multi: true, points: 6, lexikon: 'agb',
+      title: 'Das Kleingedruckte',
+      scene: [{ who: CHEFIN, text: 'Lest die AGB von Großhändler C genau! Ein paar Klauseln kommen mir komisch vor.' }],
+      question: 'Welche dieser AGB-Klauseln sind unwirksam? (Mehrere Antworten)',
+      options: [
+        { text: '„Bei Neuware wird jede Gewährleistung ausgeschlossen.“', correct: true, feedback: 'Ein vollständiger Ausschluss der Mängelhaftung bei neuen Sachen benachteiligt unangemessen (§ 307, § 309 Nr. 8 BGB).' },
+        { text: '„Die Ware bleibt bis zur vollständigen Bezahlung unser Eigentum.“', feedback: 'Der Eigentumsvorbehalt ist zulässig und üblich (§ 449 BGB).' },
+        { text: '„Wir dürfen den Preis nach Vertragsschluss nach eigenem Ermessen erhöhen.“', correct: true, feedback: 'Eine einseitige, unbegrenzte Preiserhöhung ist eine unangemessene Benachteiligung (§ 307 BGB).' },
+        { text: '„Mit dem Kauf eines Bondruckers verpflichtet sich der Käufer, 5 Jahre lang Papierrollen bei uns zu beziehen.“', correct: true, feedback: 'Eine überraschende Klausel, mit der niemand rechnen muss, wird nicht Vertragsbestandteil (§ 305c BGB).' },
+        { text: '„Erkennbare Mängel sind unverzüglich nach Lieferung zu rügen.“', feedback: 'Zwischen Kaufleuten gilt ohnehin die Rügepflicht (§ 377 HGB).' },
+        { text: '„Gerichtsstand ist Memmingen.“', feedback: 'Unter Kaufleuten darf ein Gerichtsstand vereinbart werden (§ 38 ZPO).' }
+      ],
+      explain: 'AGB werden nur Vertragsbestandteil, wenn auf sie hingewiesen wird und man sie zur Kenntnis nehmen kann. Individuelle Absprachen gehen vor (§ 305b). Überraschende Klauseln gelten nicht (§ 305c), unangemessen benachteiligende sind unwirksam (§§ 307–309 BGB).'
+    },
+    {
+      id: 'bestellung', type: 'text', points: 12, lexikon: 'vertragsschluss', minWords: 60, maxWords: 260, live: true,
+      title: 'Die Bestellung',
+      scene: [{ who: CHEFIN, text: 'Wir nehmen Großhändler B. Schreibt die Bestellung – so, dass nichts unklar bleibt.' }],
+      generate(seed, b) {
+        const B = b.lief[1];
+        return { table: liefTable(b), question: `Schreibt die Bestellung an ${B.name} (Bezug auf deren Angebot). Nennt die Geräte mit Mengen, Preis und Konditionen (Listenpreis ${eur(B.lp)}, ${pz(B.rabatt)} Rabatt, ${pz(B.skonto)} Skonto, ${B.fracht ? 'Fracht ' + eur(B.fracht) : 'frei Haus'}), den spätesten Liefertermin, die Lieferadresse (Marios neue Filiale) und die Zahlungsbedingungen.` };
+      },
+      checklist: [
+        'Absender, Empfänger, Datum und Betreff „Bestellung“ sind vorhanden.',
+        'Es wird auf das Angebot des Großhändlers Bezug genommen (Nummer/Datum).',
+        'Alle Geräte sind mit Menge und Bezeichnung aufgeführt.',
+        'Preis und Konditionen (Rabatt, Skonto, Fracht) stimmen mit dem Angebot überein.',
+        'Liefertermin, Lieferadresse und Zahlungsbedingungen sind eindeutig genannt.',
+        'Der Text ist geschäftsmäßig, klar und weitgehend fehlerfrei.'
+      ],
+      sample: 'Beispiel: Bestellung zu Ihrem Angebot Nr. A-2211 vom 03.12.2026. Sehr geehrte Damen und Herren, wir bestellen zu den Bedingungen Ihres Angebots: 1 Kassen-PC (Referenzkonfiguration), 1 Lenovo ThinkPad E14 Gen 6, 2 Samsung Galaxy Tab Active5, … Listenpreis gesamt … € netto abzüglich 8 % Rabatt, Lieferung frei Haus. Liefertermin: spätestens 14.12.2026. Lieferadresse: Marios Pizza, Filiale 2, … Zahlung innerhalb von 30 Tagen oder innerhalb von 10 Tagen mit 2 % Skonto. Bitte bestätigen Sie den Auftrag. Mit freundlichen Grüßen …'
+    },
+    {
+      id: 'ereignis5', type: 'decision', points: 6, lexikon: 'stoerungen',
+      title: 'Ereignis!',
+      variants: [
+        {
+          scene: [{ who: 'Erzähler', text: 'Die Lieferung ist da. Beim Auspacken entdeckt ihr: Ein Tablet hat ein gesprungenes Display. Der Fahrer will schnell weiter.' }],
+          question: 'Was tut ihr?',
+          options: [
+            { text: 'Unterschreiben – das klären wir irgendwann später.', score: 0, effects: { kasse: -569 }, feedback: 'Zwischen Kaufleuten müssen Mängel unverzüglich gerügt werden (§ 377 HGB). Wer zu spät rügt, verliert seine Rechte.' },
+            { text: 'Schaden auf dem Lieferschein vermerken, fotografieren und sofort schriftlich beim Großhändler rügen; Ersatzlieferung verlangen.', score: 1, effects: { zufriedenheit: 3 }, feedback: 'Richtig: dokumentieren, unverzüglich rügen, Nacherfüllung (Ersatzlieferung) verlangen.' },
+            { text: 'Die ganze Lieferung zurückschicken.', score: 0.2, effects: { tage: 4 }, feedback: 'Übertrieben: Nur ein Gerät ist mangelhaft. Die Eröffnung verzögert sich unnötig.' },
+            { text: 'Selbst ein Ersatzdisplay einbauen.', score: 0.1, effects: { kasse: -150 }, feedback: 'Damit verliert ihr eure Gewährleistungsrechte und tragt die Kosten selbst.' }
+          ]
+        },
+        {
+          scene: [{ who: 'Großhändler', text: 'Tut uns leid, die Tablets kommen erst eine Woche später als bestätigt.' }],
+          question: 'Der Liefertermin war fest vereinbart. Was macht ihr?',
+          options: [
+            { text: 'Einfach warten und Mario nichts sagen.', score: 0, effects: { tage: 7, zufriedenheit: -10 }, feedback: 'Mario erfährt es am Eröffnungstag – das schlechteste Ergebnis.' },
+            { text: 'Schriftlich eine kurze, angemessene Nachfrist setzen, Mario informieren und für den Notfall bei Großhändler C eine Ersatzbeschaffung vorbereiten.', score: 1, effects: { zufriedenheit: 4 }, feedback: 'Richtig: Lieferverzug → Nachfrist setzen; danach Rücktritt oder Schadensersatz möglich. Kunde informieren, Plan B vorbereiten.' },
+            { text: 'Sofort vom Vertrag zurücktreten, ohne Frist.', score: 0.3, feedback: 'Bei einem nicht als Fixgeschäft vereinbarten Termin braucht es in der Regel erst eine Nachfrist.' },
+            { text: 'Dem Großhändler mit einer schlechten Online-Bewertung drohen.', score: 0.1, effects: { zufriedenheit: -2 }, feedback: 'Unprofessionell und rechtlich ohne Wirkung.' }
+          ]
+        }
+      ],
+      explain: 'Störungen beim Kaufvertrag: Bei Mängeln unverzüglich rügen (§ 377 HGB) und Nacherfüllung verlangen. Bei Lieferverzug Nachfrist setzen, danach Rücktritt oder Schadensersatz.'
+    }
+  ]
+};
+
 const soon = (id, nr, kapitel, title, teaser) => ({ id, nr, kapitel, title, teaser, ready: false, revenue: 0, tasks: [] });
 
 const EPISODES = [
@@ -881,7 +1096,7 @@ const EPISODES = [
   ep2,
   ep3,
   ep4,
-  soon('ep5', 5, '2.9', 'Einkauf beim Großhändler', 'Drei Lieferanten, drei Angebote: Angebotsvergleich, Nutzwertanalyse und AGB-Fallen.'),
+  ep5,
   soon('ep6', 6, '2.10', 'Lieferung und Übergabe', 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und Übergabe.')
 ];
 
@@ -1203,6 +1418,77 @@ const LEXIKON = {
       { h: 'Rechtliches', text: 'Mit „freibleibend“ oder „ohne Gewähr“ schränkt man die Bindung ein. Ohne Frist gilt ein Angebot unter Abwesenden nur so lange, wie man unter normalen Umständen mit einer Antwort rechnen darf (§ 147 BGB).' }
     ],
     merke: 'Netto + 19 % USt = Brutto. Skonto erst bei Zahlung, Rabatt schon im Angebot.'
+  }
+,
+  // ---------------- Episode 5 ----------------
+  beschaffung: {
+    title: 'Beschaffungsprozess und Beschaffungsplanung', kapitel: '2.9.1',
+    kurz: 'Ziel der Beschaffung: die richtigen Güter in der richtigen Menge und Qualität, zur richtigen Zeit, am richtigen Ort, zum günstigsten Preis.',
+    abschnitte: [
+      { h: 'Ablauf', liste: ['Bedarf ermitteln', 'Bezugsquellen ermitteln (Lieferantendatei, Internet, Messen, Branchenverzeichnisse)', 'Anfragen stellen (allgemein oder bestimmt)', 'Angebote vergleichen (quantitativ und qualitativ)', 'Bestellen', 'Auftragsbestätigung prüfen', 'Wareneingang prüfen und Mängel rügen', 'Rechnung prüfen und bezahlen'] },
+      { h: 'Beschaffungsplanung', liste: ['Bedarfs- und Mengenplanung: Was und wie viel? Reserve, Ersatzgeräte', 'Zeitplanung: Wann muss bestellt werden, damit die Ware rechtzeitig da ist? Lieferzeit + Puffer', 'Bezugsquellenplanung: Bei wem? Lieferantenauswahl', 'Kostenplanung: Welches Budget steht zur Verfügung?'] },
+      { h: 'Bestellzeitpunkt', text: 'Spätester Bestelltermin = Bedarfstermin − Lieferzeit − Zeit für Prüfung und Einrichtung.' }
+    ],
+    merke: 'Die Beschaffung ist erst abgeschlossen, wenn Ware und Rechnung geprüft sind.'
+  },
+  vertragsschluss: {
+    title: 'Anfrage, Angebot, Bestellung, Kaufvertrag', kapitel: '2.9.4',
+    kurz: 'Ein Vertrag entsteht durch zwei übereinstimmende Willenserklärungen: Antrag und Annahme.',
+    abschnitte: [
+      { h: 'Rechtliche Wirkung', liste: ['Anfrage: unverbindlich, verpflichtet zu nichts', 'Kataloge, Werbung, Onlineshop-Auslagen: unverbindliche Aufforderung, ein Angebot abzugeben', 'Angebot: verbindlicher Antrag – der Anbieter ist gebunden (Einschränkung durch „freibleibend“, „solange Vorrat reicht“)', 'Bestellung auf ein Angebot: Annahme → Kaufvertrag', 'Bestellung ohne Angebot: Antrag → Vertrag erst mit der Auftragsbestätigung'] },
+      { h: 'Inhalte einer Bestellung', liste: ['Bezug auf Angebot (Nummer, Datum)', 'Artikel, Menge, Preis', 'Rabatt, Skonto, Fracht', 'Liefertermin und Lieferadresse', 'Zahlungsbedingungen'] },
+      { h: 'Pflichten aus dem Kaufvertrag (§ 433 BGB)', text: 'Verkäufer: mangelfreie Sache übergeben und Eigentum verschaffen. Käufer: Kaufpreis zahlen und Sache abnehmen.' }
+    ],
+    merke: 'Antrag + Annahme = Vertrag.'
+  },
+  angebotsvergleich: {
+    title: 'Quantitativer Angebotsvergleich', kapitel: '2.9.2',
+    kurz: 'Beim quantitativen Angebotsvergleich werden die Angebote auf den Bezugspreis umgerechnet – erst dann sind sie vergleichbar.',
+    abschnitte: [
+      { h: 'Warum nicht den Listenpreis vergleichen?', text: 'Lieferanten geben unterschiedliche Rabatte, Skonti und Frachtkosten. Ein niedriger Listenpreis kann durch fehlenden Rabatt und hohe Fracht teurer werden.' },
+      { h: 'Rechenweg (Bezugskalkulation)', liste: ['Listeneinkaufspreis', '− Liefererrabatt = Zieleinkaufspreis', '− Liefererskonto = Bareinkaufspreis', '+ Bezugskosten (Fracht, Verpackung, Versicherung) = Bezugspreis'] },
+      { h: 'Grenzen', text: 'Der quantitative Vergleich berücksichtigt nur Zahlen. Lieferzeit, Service, Qualität und Zuverlässigkeit fließen erst in der Nutzwertanalyse ein.' }
+    ],
+    merke: 'Verglichen wird der Bezugspreis, nicht der Listenpreis.'
+  },
+  nutzwertanalyse: {
+    title: 'Nutzwertanalyse (qualitativer Angebotsvergleich)', kapitel: '2.9.3',
+    kurz: 'Mit der Nutzwertanalyse werden mehrere Kriterien nach ihrer Wichtigkeit gewichtet und zu einer Gesamtpunktzahl verrechnet.',
+    abschnitte: [
+      { h: 'Vorgehen', liste: ['Kriterien festlegen (Preis, Lieferzeit, Service, Qualität, Zuverlässigkeit …)', 'Kriterien gewichten (Summe = 100 %)', 'Jede Alternative je Kriterium bewerten (z. B. 1–10 Punkte)', 'gewichtete Punkte = Gewicht × Punkte', 'Nutzwert = Summe der gewichteten Punkte', 'Alternative mit dem höchsten Nutzwert wählen'] },
+      { h: 'Vorteile und Nachteile', liste: ['Vorteil: Qualitative Kriterien werden vergleichbar, Entscheidung nachvollziehbar', 'Nachteil: Gewichtung und Punkte sind subjektiv – Ergebnis begründen!'] }
+    ],
+    beispiel: 'Preis 40 % × 8 + Lieferzeit 25 % × 10 + Service 20 % × 9 + Zuverlässigkeit 15 % × 8 = 3,2 + 2,5 + 1,8 + 1,2 = 8,7.',
+    merke: 'Der billigste Lieferant ist nicht automatisch der beste.'
+  },
+  vertragsarten: {
+    title: 'Vertragsarten in der IT', kapitel: '2.9.4',
+    kurz: 'Je nachdem, was geschuldet wird, gelten unterschiedliche Vorschriften des BGB.',
+    abschnitte: [
+      { h: 'Die wichtigsten Verträge', liste: ['Kaufvertrag (§ 433 BGB): Übergabe und Eigentum gegen Kaufpreis – z. B. Hardware', 'Werkvertrag (§ 631): ein bestimmter Erfolg wird geschuldet – z. B. fertig eingerichtetes Netzwerk, Abnahme nötig', 'Werklieferungsvertrag (§ 650): Herstellung einer beweglichen Sache aus eigenem Material – Kaufrecht gilt', 'Dienstvertrag (§ 611): Tätigkeit wird geschuldet, kein Erfolg – z. B. Support-Stunden, Beratung', 'Mietvertrag (§ 535): Gebrauch auf Zeit gegen Entgelt', 'Leasingvertrag: im BGB nicht geregelt, ähnelt der Miete', 'Lizenzvertrag: Nutzungsrecht an Software (Urheberrecht)'] },
+      { h: 'Warum ist das wichtig?', text: 'Die Vertragsart bestimmt, ob ein Erfolg geschuldet ist, ob eine Abnahme nötig ist und welche Rechte bei Mängeln bestehen.' }
+    ],
+    merke: 'Erfolg geschuldet = Werkvertrag · nur Tätigkeit = Dienstvertrag.'
+  },
+  agb: {
+    title: 'Allgemeine Geschäftsbedingungen (AGB)', kapitel: '2.9.4',
+    kurz: 'AGB sind vorformulierte Vertragsbedingungen für viele Verträge (§ 305 BGB). Das Gesetz schützt den Vertragspartner vor unfairen Klauseln.',
+    abschnitte: [
+      { h: 'Einbeziehung', liste: ['ausdrücklicher Hinweis bei Vertragsschluss', 'zumutbare Möglichkeit, die AGB zu lesen', 'Einverständnis des Vertragspartners'] },
+      { h: 'Schutzregeln', liste: ['Individuelle Absprachen gehen den AGB vor (§ 305b)', 'Überraschende Klauseln werden nicht Vertragsbestandteil (§ 305c)', 'Unklare Klauseln gehen zulasten des Verwenders (§ 305c Abs. 2)', 'Unangemessen benachteiligende Klauseln sind unwirksam (§ 307), Klauselverbote (§§ 308, 309)', 'Ist eine Klausel unwirksam, gilt der Rest des Vertrags, statt der Klausel das Gesetz (§ 306)'] },
+      { h: 'Zulässige typische Klauseln', liste: ['Eigentumsvorbehalt bis zur Bezahlung', 'Gerichtsstand unter Kaufleuten', 'Rügefrist für erkennbare Mängel unter Kaufleuten'] }
+    ],
+    merke: 'AGB lesen, bevor man bestellt – unwirksame Klauseln gelten nicht, aber Streit kostet Zeit.'
+  },
+  stoerungen: {
+    title: 'Störungen beim Kaufvertrag', kapitel: '2.9.4',
+    kurz: 'Wird mangelhaft oder zu spät geliefert, hat der Käufer Rechte – wenn er richtig und rechtzeitig handelt.',
+    abschnitte: [
+      { h: 'Mangelhafte Lieferung (Schlechtleistung)', liste: ['Wareneingang sofort prüfen: Menge, Transportschäden, offene Mängel', 'unter Kaufleuten unverzüglich rügen (§ 377 HGB), sonst gilt die Ware als genehmigt', 'zuerst Nacherfüllung: Reparatur oder Ersatzlieferung (§ 439 BGB)', 'danach ggf. Rücktritt, Minderung oder Schadensersatz', 'Gewährleistung: 2 Jahre ab Ablieferung (§ 438 BGB)'] },
+      { h: 'Lieferverzug (Nicht-rechtzeitig-Lieferung)', liste: ['Voraussetzungen: Fälligkeit, Mahnung (entbehrlich bei kalendermäßig bestimmtem Termin), Verschulden', 'Rechte: weiter auf Lieferung bestehen und Verzugsschaden verlangen', 'nach angemessener Nachfrist: Rücktritt und/oder Schadensersatz statt der Leistung', 'Fixgeschäft („Lieferung am 14.12. fix“): sofortiger Rücktritt möglich'] },
+      { h: 'Garantie ≠ Gewährleistung', text: 'Gewährleistung ist gesetzlich (Händler haftet für Mängel bei Übergabe). Garantie ist ein freiwilliges Versprechen, meist vom Hersteller.' }
+    ],
+    merke: 'Prüfen, dokumentieren, sofort rügen – und bei Verzug Nachfrist setzen.'
   }
 
 };
