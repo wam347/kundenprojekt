@@ -1,7 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json ./
-COPY server.js episodes.js mainboard.js ./
+COPY *.js ./
 COPY vendor ./vendor
 COPY public ./public
 ENV PORT=8080 DATA_DIR=/data NODE_ENV=production
