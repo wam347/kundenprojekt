@@ -17,11 +17,11 @@ function showErr(el, e) { el.innerHTML = `<div class="err">${esc(e.message)}</di
 // ---------- Pixel-Sprites ----------
 const PAL = { '.': null, k: '#0d0f22', s: '#f2c194', r: '#e63946', w: '#ffffff', b: '#5a3825', m: '#3b2416', g: '#52b788', y: '#f4d35e', u: '#4cc9f0', p: '#9b5de5', o: '#f08a4b', d: '#6c6f93', n: '#2b2d42' };
 const SPRITES = {
-  Mario: ['............', '...rrrrrr...', '..rrrrrrrr..', '..rrwrrrrrr.', '..ssssssss..', '..skssssks..', '..ssssssss..', '..mmmmmmmm..', '...ssmmss...', '..wwwwwwww..', '.wwwwrrwwww.', '.wwwwwwwwww.'],
+  Mario: ['...wwwwww...', '..wwwwwwww..', '..wwwwwwww..', '...wwwwww...', '..ssssssss..', '..skssssks..', '..ssssssss..', '..mmmmmmmm..', '...ssmmss...', '..wwrrrrww..', '.wwwwrrwwww.', '.wwwwwwwwww.'],
   'Erzähler': ['............', '....yyyy....', '...yyyyyy...', '...yy..yy...', '.......yy...', '......yy....', '.....yy.....', '.....yy.....', '............', '.....yy.....', '.....yy.....', '............'],
   'Chefin eurer Firma': ['............', '...pppppp...', '..pppppppp..', '..pssssssp..', '..pskssksp..', '..pssssssp..', '..pssrrssp..', '...ssssss...', '....ssss....', '..uuuuuuuu..', '.uuuuwwuuuu.', '.uuuuuuuuuu.'],
-  'Luigi': ['............', '...wwwwww...', '..wwwwwwww..', '..wwwwwwww..', '..ssssssss..', '..skssssks..', '..ssssssss..', '..smmmmmms..', '...ssssss...', '..wwwwwwww..', '.wwwrwwrwww.', '.wwwwwwwwww.'],
-  'Aylin': ['............', '...mmmmmm...', '..mmmmmmmm..', '.mmssssssmm.', '.mskssssksm.', '.mssssssssm.', '.mssrrrrssm.', '.m.ssssss.m.', '....ssss....', '..gggggggg..', '.ggggyygggg.', '.gggggggggg.'],
+  'Luigi': ['............', '...nnnnnn...', '..nnnnnnnn..', '..nssssssn..', '..skssssks..', '..ssssssss..', '..ssmmmmss..', '...ssssss...', '....srrs....', '..kwkrrkwk..', '.kkwwwwwwkk.', '.kkwwwwwwkk.'],
+  'Toad': ['............', '...uuuuuu...', '..uuuuuuuu..', '.uuuwwwwuuu.', '.uussssssuu.', '..skssssks..', '..ssssssss..', '..ssrrrrss..', '...ssssss...', '..oooooooo..', '.ooooyyoooo.', '.oooooooooo.'],
   'Kunde': ['............', '...bbbbbb...', '..bbbbbbbb..', '..bssssssb..', '..skssssks..', '..ssssssss..', '..ssrrrrss..', '...ssssss...', '....ssss....', '..pppppppp..', '.pppppwpppp.', '.pppppppppp.'],
   'Großhändler': ['............', '...oooooo...', '..oooooooo..', '.oooooooooo.', '..ssssssss..', '..skssssks..', '..ssssssss..', '..ssbbbbss..', '...ssssss...', '..dddddddd..', '.ddddyddddd.', '.dddddddddd.']
 };

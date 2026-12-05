@@ -31,7 +31,7 @@ const ep1 = {
   teaser: 'Mario will eine zweite Filiale eröffnen. Gewinnt ihn als Kunden!',
   intro: [
     { who: 'Erzähler', text: 'Eure IT-Firma ist frisch gegründet. Das Telefon klingelt – auf dem Display steht „Marios Pizza“.' },
-    { who: MARIO, text: 'Pronto! Hier ist Mario. Meine Pizzeria läuft super, ich will in sechs Wochen eine zweite Filiale aufmachen. Mit Kasse, Büro, Tablets für die Küche und die Fahrer. Mehrere IT-Firmen machen mir ein Angebot. Überzeugt mich!' }
+    { who: MARIO, text: 'Pronto! Hier ist Mario. Meine Pizzeria läuft super, ich will in sechs Wochen eine zweite Filiale aufmachen. Mit Kasse, Büro, einem Bildschirm für meine Küche und einem Tablet für Toad, meinen Pizzaboten. Mehrere IT-Firmen machen mir ein Angebot. Überzeugt mich!' }
   ],
   outro: [
     { who: MARIO, text: 'Bene! Ihr habt mir zugehört und einen Plan. Mal sehen, ob ihr besser seid als die anderen Firmen …' },
@@ -62,7 +62,7 @@ const ep1 = {
         { text: 'Kundendaten werden datenschutzkonform gespeichert.', answer: 'Basisanforderung' },
         { text: 'Je schneller der Bon gedruckt wird, desto besser.', answer: 'Leistungsanforderung' },
         { text: 'Je kürzer die Reaktionszeit bei einer Störung, desto zufriedener ist Mario.', answer: 'Leistungsanforderung' },
-        { text: 'Die Fahrer sehen live die beste Route mit Stauwarnung – daran hatte Mario nie gedacht.', answer: 'Begeisterungsanforderung' },
+        { text: 'Der Pizzabote sieht live die beste Route mit Stauwarnung – daran hatte Mario nie gedacht.', answer: 'Begeisterungsanforderung' },
         { text: 'Gäste bekommen automatisch eine SMS, wenn die Pizza aus dem Ofen kommt.', answer: 'Begeisterungsanforderung' }
       ],
       explain: 'Basisanforderungen werden vorausgesetzt (fehlen = Unzufriedenheit). Leistungsanforderungen steigern die Zufriedenheit proportional. Begeisterungsanforderungen erwartet der Kunde nicht – sie begeistern.'
@@ -141,7 +141,7 @@ const ep1 = {
         'Der Ton ist höflich und kundenorientiert (Anrede, Gruß).',
         'Der Text ist fachlich richtig und weitgehend fehlerfrei.'
       ],
-      sample: 'Beispiel: „Lieber Herr Mario, keine Lust auf verlorene Bons? Für Ihre neue Filiale richten wir ein Kassensystem ein, das Bestellungen direkt auf ein Küchen-Tablet schickt – und Ihre Fahrer sehen die beste Route. Weniger Stress, schnellere Lieferung, zufriedenere Gäste. Alles aus einer Hand, mit festem Ansprechpartner und 24-h-Störungshilfe. Rufen Sie uns bis Freitag unter 08331 123456 an – die Erstberatung ist kostenlos. Mit freundlichen Grüßen, Ihr Team …“'
+      sample: 'Beispiel: „Lieber Herr Mario, keine Lust auf verlorene Bons? Für Ihre neue Filiale richten wir ein Kassensystem ein, das Bestellungen direkt auf einen Bildschirm in Ihrer Küche schickt – und Ihr Pizzabote sieht die beste Route. Weniger Stress, schnellere Lieferung, zufriedenere Gäste. Alles aus einer Hand, mit festem Ansprechpartner und 24-h-Störungshilfe. Rufen Sie uns bis Freitag unter 08331 123456 an – die Erstberatung ist kostenlos. Mit freundlichen Grüßen, Ihr Team …“'
     },
     {
       id: 'projekt', type: 'mc', multi: true, points: 4, lexikon: 'projekt',
@@ -167,7 +167,7 @@ const ep1 = {
           question: 'Wie reagiert ihr auf den neuen Termin?',
           options: [
             { text: 'Sofort zusagen, der Plan bleibt gleich.', score: 0, effects: { tage: 10, zufriedenheit: -12 }, feedback: 'Ohne Änderung an Kosten oder Umfang ist der Termin nicht zu halten – die Eröffnung verzögert sich und Mario ist enttäuscht.' },
-            { text: 'Mit Mario Prioritäten klären: Kasse und Küche zuerst, Fahrer-Tablets zwei Wochen später.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Stark! Ihr verändert den Umfang zum Termin hin – transparent und gemeinsam mit dem Kunden.' },
+            { text: 'Mit Mario Prioritäten klären: Kasse und Küche zuerst, das Tablet für den Pizzaboten zwei Wochen später.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Stark! Ihr verändert den Umfang zum Termin hin – transparent und gemeinsam mit dem Kunden.' },
             { text: 'Einen zusätzlichen Techniker einsetzen und Mario die Mehrkosten anbieten.', score: 0.8, effects: { kasse: -600, zufriedenheit: 2 }, feedback: 'Möglich: Mehr Ressourcen verkürzen die Zeit, kosten aber Geld.' },
             { text: 'Ablehnen – der Termin steht im Vertrag.', score: 0.3, effects: { zufriedenheit: -6 }, feedback: 'Rechtlich korrekt, aber wenig kundenorientiert.' }
           ]
@@ -212,20 +212,20 @@ const ep1 = {
 // Episode 2 – Kapitel 2.6
 // ===================================================================
 const LUIGI = 'Luigi';
-const AYLIN = 'Aylin';
+const TOAD = 'Toad';
 
 const ep2 = {
   id: 'ep2', nr: 2, kapitel: '2.6', ready: true, revenue: 2500,
   title: 'Was braucht Mario wirklich?',
-  teaser: 'Interviews mit Mario, Koch und Fahrerin – Anforderungen ermitteln, formulieren und Systemvoraussetzungen prüfen.',
+  teaser: 'Interviews mit Mario, Kellner Luigi und Pizzabote Toad – Anforderungen ermitteln, formulieren und Systemvoraussetzungen prüfen.',
   intro: [
     { who: 'Erzähler', text: 'Mario hat eure Bewerbung gelesen. Bevor ihr ein Angebot machen dürft, sollt ihr herausfinden, was die neue Filiale wirklich braucht.' },
-    { who: MARIO, text: 'Kommt Samstag vorbei. Luigi, mein Koch, und Aylin, meine Fahrerin, sind auch da. Aber stellt gute Fragen – wir haben viel zu tun!' },
-    { who: LUIGI, text: 'Ciao! Wenn ihr in meine Küche kommt: nichts anfassen, was heiß ist!' }
+    { who: MARIO, text: 'Kommt Samstag vorbei. Ich stehe selbst am Ofen – Luigi, mein Kellner, und Toad, mein Pizzabote, sind auch da. Aber stellt gute Fragen, wir haben viel zu tun!' },
+    { who: LUIGI, text: 'Ciao! Ich nehme die Bestellungen an der Theke und am Telefon an. Und in Marios Küche: nichts anfassen, was heiß ist!' }
   ],
   outro: [
     { who: MARIO, text: 'Ihr habt verstanden, wie wir arbeiten. Das hat noch keine Firma so gründlich gemacht!' },
-    { who: AYLIN, text: 'Und wenn mein Tablet wirklich die ganze Schicht durchhält, lade ich euch auf eine Pizza ein.' },
+    { who: TOAD, text: 'Und wenn mein Tablet wirklich die ganze Tour durchhält, lade ich euch auf eine Pizza ein.' },
     { who: 'Erzähler', text: 'Die zweite Baustelle auf eurer Stadtkarte wird zur Filiale.' }
   ],
   tasks: [
@@ -233,16 +233,16 @@ const ep2 = {
       id: 'interview', type: 'interview', pick: 4, points: 8, lexikon: 'ermittlung',
       title: 'Das Interview',
       scene: [{ who: MARIO, text: 'Ihr habt zehn Minuten. Danach muss ich Teig machen. Vier Fragen, dann ist Schluss!' }],
-      question: 'Wählt genau 4 Fragen aus, die ihr Mario, Luigi und Aylin stellt. Gute Fragen liefern Informationen, die ihr für die Anforderungen braucht.',
+      question: 'Wählt genau 4 Fragen aus, die ihr Mario, Luigi und Toad stellt. Gute Fragen liefern Informationen, die ihr für die Anforderungen braucht.',
       options: [
-        { who: MARIO, text: 'Wie läuft eine Bestellung heute ab – vom Anruf bis zur Lieferung?', score: 3, reply: 'Der Kunde ruft an, ich schreibe auf einen Zettel, der Zettel geht zu Luigi, Aylin holt die Pizza und fährt. Samstags sind es 180 Bestellungen, da geht schon mal ein Zettel verloren.' },
+        { who: MARIO, text: 'Wie läuft eine Bestellung heute ab – vom Anruf bis zur Lieferung?', score: 3, reply: 'Luigi nimmt die Bestellung am Telefon an und schreibt sie auf einen Zettel. Den hängt er mir über den Ofen, ich backe, und Toad holt die Pizza und fährt los. Samstags sind es 180 Bestellungen, da geht schon mal ein Zettel verloren.' },
         { who: MARIO, text: 'Wollen Sie ein iPad oder ein Samsung-Tablet?', score: 0, reply: 'Äh … keine Ahnung. Ist das wichtig? Ihr seid doch die Experten.' },
         { who: MARIO, text: 'Wie viel Geld haben Sie für die Technik eingeplant?', score: 2, reply: 'Für die ganze Technik der neuen Filiale etwa 12.000 Euro.' },
         { who: MARIO, text: 'Welche Daten müssen Sie wie lange aufbewahren?', score: 2, reply: 'Mein Steuerberater sagt: alle Kassendaten zehn Jahre, und man darf sie nicht nachträglich ändern.' },
-        { who: LUIGI, text: 'Was stört Sie bei der Arbeit in der Küche am meisten?', score: 3, reply: 'Die Zettel! Fettige Finger, Mehl überall, und ich kann die Schrift kaum lesen. Ein Bildschirm muss abwischbar sein und ich muss ihn aus zwei Metern lesen können.' },
-        { who: LUIGI, text: 'Können Sie mit Computern umgehen?', score: 1, reply: 'Ein bisschen. Aber es muss einfach sein. Große Knöpfe.' },
-        { who: AYLIN, text: 'Welche Informationen brauchen Sie unterwegs bei einer Lieferung?', score: 3, reply: 'Adresse, Telefonnummer und ob schon bezahlt ist. Und ein Navi. Mein Handy-Akku ist nach vier Stunden leer, meine Schicht dauert aber sechs.' },
-        { who: AYLIN, text: 'Fahren Sie gerne Auto?', score: 0, reply: 'Ja … warum fragt ihr das?' }
+        { who: MARIO, text: 'Was stört Sie bei der Arbeit in der Küche am meisten?', score: 3, reply: 'Die Zettel! Fettige Finger, Mehl überall, und Luigis Schrift kann ich kaum lesen. Ein Bildschirm muss abwischbar sein und ich muss ihn am Ofen aus zwei Metern lesen können.' },
+        { who: LUIGI, text: 'Wie läuft das Kassieren an der Theke heute ab?', score: 2, reply: 'Ich tippe den Betrag in die alte Registrierkasse und sage ihn laut an. Ein Display für den Gast gibt es nicht – manche wundern sich über den Betrag. Und es muss schnell gehen: große Knöpfe, wenig Tippen.' },
+        { who: TOAD, text: 'Welche Informationen brauchen Sie unterwegs bei einer Lieferung?', score: 3, reply: 'Adresse, Telefonnummer und ob schon bezahlt ist. Und ein Navi. Mein Handy-Akku ist nach vier Stunden leer, meine Schicht dauert aber sechs.' },
+        { who: TOAD, text: 'Fahren Sie gerne Roller?', score: 0, reply: 'Klar … warum fragt ihr das?' }
       ],
       explain: 'Gute Interviewfragen sind offen (W-Fragen), beziehen sich auf Abläufe und Probleme und richten sich an alle Beteiligten (Stakeholder). Fragen nach einer fertigen Lösung („iPad oder Samsung?“) überfordern den Kunden – die Lösung ist eure Aufgabe.'
     },
@@ -252,7 +252,7 @@ const ep2 = {
       scene: [{ who: CHEFIN, text: 'Damit wir nichts vergessen, gehen wir bei jeder Anforderungsanalyse gleich vor. Bringt die Schritte in die richtige Reihenfolge!' }],
       question: 'Sortiert die Schritte der Anforderungsanalyse. Tippt die Pfeile, um einen Schritt nach oben oder unten zu schieben.',
       steps: [
-        'Stakeholder ermitteln (Wer ist betroffen? Mario, Luigi, Aylin, Steuerberater …)',
+        'Stakeholder ermitteln (Wer ist betroffen? Mario, Luigi, Toad, Steuerberater …)',
         'Ist-Zustand erheben und analysieren (Wie läuft es heute? Wo sind Probleme?)',
         'Soll-Anforderungen ermitteln (Interviews, Beobachtung, Workshop)',
         'Anforderungen formulieren und dokumentieren (funktional / nicht funktional)',
@@ -268,11 +268,11 @@ const ep2 = {
       question: 'Ordnet jede Situation der passenden Ermittlungstechnik zu.',
       categories: ['Interview', 'Fragebogen', 'Beobachtung', 'Dokumentenanalyse', 'Workshop'],
       items: [
-        { text: 'Ihr steht Samstagabend zwei Stunden in der Küche und schaut zu, wie Bestellungen bearbeitet werden.', answer: 'Beobachtung' },
+        { text: 'Ihr steht Samstagabend zwei Stunden an Theke und Ofen und schaut zu, wie Bestellungen bearbeitet werden.', answer: 'Beobachtung' },
         { text: 'Alle zwölf Mitarbeiter beantworten online dieselben zehn Fragen.', answer: 'Fragebogen' },
         { text: 'Ihr lest die Bedienungsanleitung der alten Kasse und die Rechnungen der letzten Monate.', answer: 'Dokumentenanalyse' },
         { text: 'Ein Einzelgespräch mit Mario über seine Ziele für die neue Filiale.', answer: 'Interview' },
-        { text: 'Mario, Luigi und Aylin sammeln gemeinsam mit euch Ideen an einer Pinnwand.', answer: 'Workshop' }
+        { text: 'Mario, Luigi und Toad sammeln gemeinsam mit euch Ideen an einer Pinnwand.', answer: 'Workshop' }
       ],
       explain: 'Beobachtung zeigt, was wirklich passiert (nicht nur, was erzählt wird). Fragebögen erreichen viele Personen. Dokumente liefern Fakten. Interviews gehen in die Tiefe. Workshops bringen verschiedene Sichtweisen zusammen.'
     },
@@ -300,10 +300,10 @@ const ep2 = {
       categories: ['funktional', 'nicht funktional'],
       items: [
         { text: 'Bestellungen erscheinen nach dem Bonieren automatisch auf dem Küchenbildschirm.', answer: 'funktional' },
-        { text: 'Die Fahrerin kann die Lieferadresse direkt in der Navigation öffnen.', answer: 'funktional' },
+        { text: 'Der Pizzabote kann die Lieferadresse direkt in der Navigation öffnen.', answer: 'funktional' },
         { text: 'Die Kasse erstellt auf Knopfdruck einen Tagesabschluss.', answer: 'funktional' },
         { text: 'Der Küchenbildschirm ist aus 2 m Entfernung lesbar.', answer: 'nicht funktional' },
-        { text: 'Der Akku des Fahrer-Tablets hält mindestens 7 Stunden.', answer: 'nicht funktional' },
+        { text: 'Der Akku des Tablets für den Pizzaboten hält mindestens 7 Stunden.', answer: 'nicht funktional' },
         { text: 'Der Küchenbildschirm ist spritzwassergeschützt (mindestens IP54).', answer: 'nicht funktional' }
       ],
       explain: 'Funktionale Anforderungen beschreiben, WAS das System tut (Funktionen, Abläufe, Daten). Nicht funktionale Anforderungen beschreiben, WIE GUT es das tut (Leistung, Benutzbarkeit, Zuverlässigkeit, Sicherheit, Umgebungsbedingungen).'
@@ -316,8 +316,8 @@ const ep2 = {
       options: [
         { text: 'Das System soll schnell sein.', feedback: '„Schnell“ ist nicht messbar.' },
         { text: 'Die Kasse muss den Bon spätestens 2 Sekunden nach Abschluss der Bestellung drucken.', correct: true },
-        { text: 'Wir brauchen gute Tablets für die Fahrer.', feedback: '„Gut“ ist nicht überprüfbar und „Tablet“ ist schon eine Lösung.' },
-        { text: 'Das System muss der Fahrerin die Möglichkeit bieten, den Bezahlstatus einer Bestellung anzuzeigen.', correct: true },
+        { text: 'Wir brauchen gute Tablets für den Lieferdienst.', feedback: '„Gut“ ist nicht überprüfbar und „Tablet“ ist schon eine Lösung.' },
+        { text: 'Das System muss dem Pizzaboten die Möglichkeit bieten, den Bezahlstatus einer Bestellung anzuzeigen.', correct: true },
         { text: 'Die Software sollte möglichst benutzerfreundlich sein usw.', feedback: '„Möglichst“ und „usw.“ machen eine Anforderung unklar.' },
         { text: 'Der Küchenbildschirm muss bei einer Umgebungstemperatur von bis zu 40 °C dauerhaft betrieben werden können.', correct: true }
       ],
@@ -332,7 +332,7 @@ const ep2 = {
       items: [
         { text: 'Kasse mit Bondrucker – ohne sie darf Mario nichts verkaufen.', answer: 'Must have' },
         { text: 'Küchenbildschirm – Mario: „Das ist der Hauptgrund für das ganze Projekt!“', answer: 'Must have' },
-        { text: 'Fahrer-Tablets mit Navigation – wichtig, aber zur Not geht vorerst das Handy.', answer: 'Should have' },
+        { text: 'Tablet mit Navigation für den Pizzaboten – wichtig, aber zur Not geht vorerst sein Handy.', answer: 'Should have' },
         { text: 'SMS an Gäste, wenn die Pizza fertig ist – schön, wenn Geld übrig bleibt.', answer: 'Could have' },
         { text: 'Online-Bestellseite – schön, wenn Geld übrig bleibt.', answer: 'Could have' },
         { text: 'Kunden-App mit Treuepunkten – Mario: „Das machen wir nächstes Jahr.“', answer: 'Won\'t have (diesmal)' }
@@ -383,18 +383,18 @@ const ep2 = {
     },
     {
       id: 'anforderungen', type: 'text', points: 12, lexikon: 'formulierung', minWords: 40, maxWords: 220,
-      title: 'Anforderungen für Aylins Tablet',
-      scene: [{ who: AYLIN, text: 'Schreibt bitte genau auf, was mein Gerät können muss. Nicht wieder so ein Handy, das nach vier Stunden aus ist!' }],
-      question: 'Formuliert 4 Anforderungen für das Gerät der Fahrerin für das Lastenheft: 2 funktionale und 2 nicht funktionale. Nutzt die Satzschablone („Das System muss …“) und messbare Angaben. Nennt keine Marken oder Modelle.',
+      title: 'Anforderungen für Toads Tablet',
+      scene: [{ who: TOAD, text: 'Schreibt bitte genau auf, was mein Gerät können muss. Nicht wieder so ein Handy, das nach vier Stunden aus ist!' }],
+      question: 'Formuliert 4 Anforderungen für das Gerät des Pizzaboten für das Lastenheft: 2 funktionale und 2 nicht funktionale. Nutzt die Satzschablone („Das System muss …“) und messbare Angaben. Nennt keine Marken oder Modelle.',
       checklist: [
         'Es sind genau oder mindestens 4 Anforderungen vorhanden.',
         'Mindestens 2 Anforderungen sind funktional (was das Gerät tut).',
         'Mindestens 2 Anforderungen sind nicht funktional (wie gut / unter welchen Bedingungen).',
         'Die Anforderungen nutzen die Satzschablone mit muss / soll / wird.',
         'Die nicht funktionalen Anforderungen sind messbar (Zahlen, Einheiten).',
-        'Die Anforderungen passen zu Aylins Interview und nennen keine Marke / kein Modell.'
+        'Die Anforderungen passen zu Toads Interview und nennen keine Marke / kein Modell.'
       ],
-      sample: 'Beispiel: 1. Das System muss der Fahrerin die Möglichkeit bieten, Lieferadresse und Telefonnummer einer Bestellung anzuzeigen. 2. Das System muss der Fahrerin die Möglichkeit bieten, die Lieferadresse mit einem Fingertipp in der Navigation zu öffnen. 3. Der Akku des Geräts muss eine Laufzeit von mindestens 7 Stunden im Navigationsbetrieb haben. 4. Das Display muss bei Sonnenlicht lesbar sein (Helligkeit mindestens 500 cd/m²).'
+      sample: 'Beispiel: 1. Das System muss dem Pizzaboten die Möglichkeit bieten, Lieferadresse und Telefonnummer einer Bestellung anzuzeigen. 2. Das System muss dem Pizzaboten die Möglichkeit bieten, die Lieferadresse mit einem Fingertipp in der Navigation zu öffnen. 3. Der Akku des Geräts muss eine Laufzeit von mindestens 7 Stunden im Navigationsbetrieb haben. 4. Das Display muss bei Sonnenlicht lesbar sein (Helligkeit mindestens 500 cd/m²).'
     },
     {
       id: 'ereignis2', type: 'decision', points: 6, lexikon: 'aenderungen',
@@ -411,12 +411,12 @@ const ep2 = {
           ]
         },
         {
-          scene: [{ who: LUIGI, text: 'Ich will einen großen Bildschirm an der Wand!' }, { who: MARIO, text: 'Viel zu teuer. Ein kleines Tablet reicht.' }],
-          question: 'Koch und Chef sind sich nicht einig. Was macht ihr?',
+          scene: [{ who: LUIGI, text: 'Ich will ein Tablet, damit ich die Bestellungen direkt am Tisch aufnehmen kann!' }, { who: MARIO, text: 'Viel zu teuer. Luigi kann doch an der Kasse tippen.' }],
+          question: 'Kellner und Chef sind sich nicht einig. Was macht ihr?',
           options: [
             { text: 'Luigis Wunsch umsetzen – er arbeitet ja damit.', score: 0.3, effects: { kasse: -400, zufriedenheit: -3 }, feedback: 'Der Nutzer ist wichtig, aber der Auftraggeber zahlt und entscheidet.' },
-            { text: 'Marios Wunsch umsetzen, ohne mit Luigi zu sprechen.', score: 0.4, effects: { zufriedenheit: -4 }, feedback: 'Wenn Luigi das Gerät nicht nutzen kann, scheitert das Projekt in der Küche.' },
-            { text: 'Die Anforderung messbar machen („lesbar aus 2 m“), zwei Varianten mit Kosten vorlegen und Mario als Auftraggeber entscheiden lassen.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Stark: Ihr löst den Konflikt sachlich mit einer messbaren Anforderung und klaren Alternativen.' },
+            { text: 'Marios Wunsch umsetzen, ohne mit Luigi zu sprechen.', score: 0.4, effects: { zufriedenheit: -4 }, feedback: 'Wenn Luigi für jede Bestellung zur Kasse laufen muss, warten die Gäste länger – der Nutzen bleibt ungeprüft.' },
+            { text: 'Den Nutzen messbar machen (z. B. Laufwege und Wartezeit pro Bestellung), zwei Varianten mit Kosten vorlegen und Mario als Auftraggeber entscheiden lassen.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Stark: Ihr löst den Konflikt sachlich mit einer messbaren Anforderung und klaren Alternativen.' },
             { text: 'Die Entscheidung bis nach der Lieferung vertagen.', score: 0, effects: { tage: 5 }, feedback: 'Ohne Entscheidung kann nicht bestellt werden – das Projekt verzögert sich.' }
           ]
         }
@@ -457,7 +457,7 @@ const ep3 = {
         { text: 'Kassenarbeitsplatz an der Theke: fester Platz, günstig, gut aufrüstbar.', answer: 'Desktop-PC' },
         { text: 'Ein Architekt im Nachbarhaus zeichnet 3D-Pläne mit zertifizierter CAD-Software.', answer: 'Workstation' },
         { text: 'Mario macht die Buchhaltung mal im Büro, mal zu Hause und beim Steuerberater.', answer: 'Laptop' },
-        { text: 'Aylin braucht im Auto ein leichtes Gerät mit Touchbedienung.', answer: 'Tablet' },
+        { text: 'Toad braucht auf dem Roller ein leichtes Gerät mit Touchbedienung.', answer: 'Tablet' },
         { text: 'Später sollen fünf Filialen gleiche Kassenplätze haben, die zentral auf einem Server laufen.', answer: 'Thin Client' }
       ],
       explain: 'Desktop-PC: stationär, günstig, aufrüstbar. Workstation: Hochleistung, zertifiziert, zuverlässig. Laptop: mobil mit Tastatur. Tablet: sehr mobil, Touch. Thin Client: schlankes Endgerät, Programme laufen zentral auf dem Server.'
@@ -499,9 +499,9 @@ const ep3 = {
     },
     {
       id: 'tablet', type: 'select', points: 6, lexikon: 'mobilgeraete', live: true, cat: 'tablet',
-      title: 'Ein Tablet für Aylin',
-      scene: [{ who: AYLIN, text: 'Denkt an mein Interview: Akku, Sonne, Navi – und mir fällt das Ding bestimmt mal aus der Hand. Im Regen stehe ich auch oft.' }],
-      question: 'Wählt aus dem Katalog das Tablet, das Aylins Anforderungen aus dem Lastenheft am besten erfüllt.',
+      title: 'Ein Tablet für Toad',
+      scene: [{ who: TOAD, text: 'Denkt an mein Interview: Akku, Sonne, Navi – und mir fällt das Ding bestimmt mal aus der Hand. Im Regen stehe ich auch oft.' }],
+      question: 'Wählt aus dem Katalog das Tablet, das Toads Anforderungen aus dem Lastenheft am besten erfüllt.',
       reqs: [
         { label: 'Akkulaufzeit mind. 7 Stunden', f: d => d.akku >= 7, v: d => d.akku + ' h' },
         { label: 'Display mind. 500 cd/m² (bei Sonne lesbar)', f: d => d.nits >= 500, v: d => d.nits + ' cd/m²' },
@@ -590,7 +590,7 @@ const ep3 = {
       id: 'pflichtenheft', type: 'text', points: 12, lexikon: 'lastenheft', minWords: 60, maxWords: 260,
       title: 'Auszug aus eurem Pflichtenheft',
       scene: [{ who: CHEFIN, text: 'Jetzt schreiben wir es ordentlich auf. Mario soll sehen, wie wir jede seiner Anforderungen erfüllen.' }],
-      question: 'Schreibt einen Pflichtenheft-Auszug zu drei Lastenheft-Anforderungen: (1) Küchenbildschirm aus 2 m lesbar und spritzwassergeschützt, (2) Fahrer-Gerät mit mind. 7 h Akku, bei Sonne lesbar, (3) leiser Kassen-PC. Nennt jeweils das Gerät aus dem Katalog (WOMIT), wie es die Anforderung erfüllt (WIE, mit Werten) und den Preis.',
+      question: 'Schreibt einen Pflichtenheft-Auszug zu drei Lastenheft-Anforderungen: (1) Küchenbildschirm aus 2 m lesbar und spritzwassergeschützt, (2) Gerät für den Pizzaboten mit mind. 7 h Akku, bei Sonne lesbar, (3) leiser Kassen-PC. Nennt jeweils das Gerät aus dem Katalog (WOMIT), wie es die Anforderung erfüllt (WIE, mit Werten) und den Preis.',
       checklist: [
         'Alle drei Anforderungen werden behandelt.',
         'Zu jeder Anforderung wird ein konkretes Gerät aus dem Katalog genannt.',
@@ -599,7 +599,7 @@ const ep3 = {
         'Die Gliederung ist klar (Anforderung → Lösung → Begründung).',
         'Fachsprache ist richtig verwendet, der Text ist weitgehend fehlerfrei.'
       ],
-      sample: 'Beispiel: (1) Küchenbildschirm: Elo 2203LM 22 Zoll Touchmonitor. Die Front ist nach IP54 gegen Spritzwasser geschützt, 22 Zoll Full HD sind aus 2 m gut lesbar, Bedienung per Touch auch mit Handschuh. (2) Fahrer-Gerät: Samsung Galaxy Tab Active5 – Akku 13 h und wechselbar, 600 cd/m², LTE, IP68 und sturzfest. (3) Kassen-PC: im Konfigurator zusammengestellt mit gedämmtem Gehäuse und Kühler unter 25 dB(A). Preise laut Katalog.'
+      sample: 'Beispiel: (1) Küchenbildschirm: Elo 2203LM 22 Zoll Touchmonitor. Die Front ist nach IP54 gegen Spritzwasser geschützt, 22 Zoll Full HD sind aus 2 m gut lesbar, Bedienung per Touch auch mit Handschuh. (2) Gerät für den Pizzaboten: Samsung Galaxy Tab Active5 – Akku 13 h und wechselbar, 600 cd/m², LTE, IP68 und sturzfest. (3) Kassen-PC: im Konfigurator zusammengestellt mit gedämmtem Gehäuse und Kühler unter 25 dB(A). Preise laut Katalog.'
     },
     {
       id: 'ereignis3', type: 'decision', points: 6, lexikon: 'mobilgeraete',
@@ -940,7 +940,7 @@ const ep5 = {
       question: 'Ordnet jede Überlegung dem passenden Bereich der Beschaffungsplanung zu.',
       categories: ['Bedarfs- und Mengenplanung', 'Zeitplanung', 'Bezugsquellenplanung', 'Kostenplanung'],
       items: [
-        { text: 'Wir brauchen 2 Tablets für Fahrer – plus 1 Ersatzgerät für Ausfälle?', answer: 'Bedarfs- und Mengenplanung' },
+        { text: 'Wir brauchen 2 Tablets für Toad und den Wochenend-Boten – plus 1 Ersatzgerät für Ausfälle?', answer: 'Bedarfs- und Mengenplanung' },
         { text: 'Die Geräte müssen spätestens 5 Tage vor der Eröffnung da sein, damit wir sie einrichten können.', answer: 'Zeitplanung' },
         { text: 'Welche Großhändler führen robuste Tablets und liefern in die Region?', answer: 'Bezugsquellenplanung' },
         { text: 'Wie hoch darf der Bezugspreis sein, damit unsere Kalkulation aus Episode 4 aufgeht?', answer: 'Kostenplanung' },
@@ -1064,7 +1064,7 @@ const ep5 = {
       title: 'Ereignis!',
       variants: [
         {
-          scene: [{ who: 'Erzähler', text: 'Die Lieferung ist da. Beim Auspacken entdeckt ihr: Ein Tablet hat ein gesprungenes Display. Der Fahrer will schnell weiter.' }],
+          scene: [{ who: 'Erzähler', text: 'Die Lieferung ist da. Beim Auspacken entdeckt ihr: Ein Tablet hat ein gesprungenes Display. Der Fahrer des Paketdienstes will schnell weiter.' }],
           question: 'Was tut ihr?',
           options: [
             { text: 'Unterschreiben – das klären wir irgendwann später.', score: 0, effects: { kasse: -569 }, feedback: 'Zwischen Kaufleuten müssen Mängel unverzüglich gerügt werden (§ 377 HGB). Wer zu spät rügt, verliert seine Rechte.' },
@@ -1092,7 +1092,7 @@ const ep5 = {
 // ===================================================================
 // Episode 6 – Kapitel 2.10
 // ===================================================================
-const RISIKEN = [['Ransomware über eine Phishing-Mail legt Kasse und Daten lahm', 10, 15000], ['Festplattendefekt im Kassen-PC ohne aktuelle Sicherung', 5, 6000], ['Diebstahl eines Fahrer-Tablets mit Kundendaten', 20, 1500], ['Stromausfall während des Tagesabschlusses (Datenverlust)', 15, 800]];
+const RISIKEN = [['Ransomware über eine Phishing-Mail legt Kasse und Daten lahm', 10, 15000], ['Festplattendefekt im Kassen-PC ohne aktuelle Sicherung', 5, 6000], ['Diebstahl eines Tablets des Pizzaboten mit Kundendaten', 20, 1500], ['Stromausfall während des Tagesabschlusses (Datenverlust)', 15, 800]];
 
 const ep6 = {
   id: 'ep6', nr: 6, kapitel: '2.10', ready: true, revenue: 3000,
@@ -1101,11 +1101,11 @@ const ep6 = {
   intro: [
     { who: 'Erzähler', text: 'Die Geräte sind da. Morgen früh baut ihr in Marios neuer Filiale auf – übermorgen ist Eröffnung.' },
     { who: MARIO, text: 'Die alte Kasse und den alten Büro-PC nehmt ihr bitte mit. Und erklärt mir alles so, dass ich es auch um Mitternacht noch verstehe!' },
-    { who: LUIGI, text: 'Und passt auf in meiner Küche: Da ist es heiß, nass und eng.' }
+    { who: LUIGI, text: 'Und passt im Gastraum auf: Um 11 Uhr kommen die ersten Gäste – dann muss alles laufen!' }
   ],
   outro: [
-    { who: MARIO, text: 'Alles läuft! Die Bestellungen kommen in der Küche an, Aylin findet jede Adresse. Grazie mille!' },
-    { who: AYLIN, text: 'Versprochen ist versprochen: Die Pizza geht auf mich!' },
+    { who: MARIO, text: 'Alles läuft! Die Bestellungen kommen bei mir am Ofen an, Luigi kassiert in Sekunden und Toad findet jede Adresse. Grazie mille!' },
+    { who: TOAD, text: 'Versprochen ist versprochen: Die Pizza geht auf mich!' },
     { who: 'Erzähler', text: 'Marios Pizzakette ist komplett. Holt euch eure Urkunde – und im Endlosmodus warten weitere Aufträge.' }
   ],
   tasks: [
@@ -1156,7 +1156,7 @@ const ep6 = {
     {
       id: 'elektro', type: 'mc', multi: true, points: 4, lexikon: 'arbeitsschutz',
       title: 'Was dürft ihr als IT-Techniker?',
-      scene: [{ who: LUIGI, text: 'Wenn ihr schon da seid: Könnt ihr mir gleich noch eine neue Steckdose über der Arbeitsplatte setzen?' }],
+      scene: [{ who: MARIO, text: 'Wenn ihr schon da seid: Könnt ihr mir gleich noch eine neue Steckdose über meiner Arbeitsplatte setzen?' }],
       question: 'Welche Arbeiten dürft ihr als IT-Fachkräfte (ohne Ausbildung als Elektrofachkraft) ausführen? (Mehrere Antworten)',
       options: [
         { text: 'Netzwerkkabel im Kabelkanal verlegen und Netzwerkdosen auflegen', correct: true },
@@ -1200,7 +1200,7 @@ const ep6 = {
       items: [
         { text: 'Ransomware über eine Phishing-Mail', answer: 'Offline-Sicherung, Updates und Mitarbeiterschulung' },
         { text: 'Festplattendefekt im Kassen-PC', answer: 'tägliche Datensicherung nach der 3-2-1-Regel' },
-        { text: 'Diebstahl eines Fahrer-Tablets', answer: 'Gerätesperre und Fernlöschung (Mobile-Device-Management)' },
+        { text: 'Diebstahl eines Tablets des Pizzaboten', answer: 'Gerätesperre und Fernlöschung (Mobile-Device-Management)' },
         { text: 'Stromausfall während des Tagesabschlusses', answer: 'unterbrechungsfreie Stromversorgung (USV)' },
         { text: 'Ein Gast schaut an der unbesetzten Theke in die Kasse', answer: 'eigene Benutzerkonten und automatische Bildschirmsperre' }
       ],
@@ -1230,7 +1230,7 @@ const ep6 = {
         'Geräte liefern, Wareneingang prüfen und aufstellen',
         'Installieren und konfigurieren (Netzwerk, Kasse, Tablets)',
         'Funktionstest anhand der Prüfliste aus dem Pflichtenheft',
-        'Einweisung und Schulung von Mario, Luigi und Aylin',
+        'Einweisung und Schulung von Mario, Luigi und Toad',
         'Dokumentation übergeben (Netzwerkplan, Zugangsdaten, Anleitungen)',
         'Gemeinsame Abnahme mit unterschriebenem Abnahmeprotokoll',
         'Rechnung stellen und Nachbetreuung (Support, Wartung) vereinbaren'
@@ -1281,10 +1281,10 @@ const ep6 = {
           ]
         },
         {
-          scene: [{ who: LUIGI, text: 'Ich habe die Kasse, den Wasserkocher und die zweite Fritteuse an eure Steckdosenleiste gehängt. Praktisch, oder?' }],
+          scene: [{ who: LUIGI, text: 'Ich habe die Kasse, die Kaffeemaschine und den Heizstrahler für die Terrasse an eure Steckdosenleiste gehängt. Praktisch, oder?' }],
           question: 'Was macht ihr?',
           options: [
-            { text: 'Nichts – es ist Luigis Küche.', score: 0, effects: { zufriedenheit: -6 }, feedback: 'Ihr habt die Gefahr erkannt und schweigt – im Brandfall eine schlimme Lage für alle.' },
+            { text: 'Nichts – es ist Luigis Theke.', score: 0, effects: { zufriedenheit: -6 }, feedback: 'Ihr habt die Gefahr erkannt und schweigt – im Brandfall eine schlimme Lage für alle.' },
             { text: 'Die Geräte sofort trennen, Luigi die Brandgefahr erklären, die Kasse an eine eigene Steckdose mit USV hängen und Mario empfehlen, eine Elektrofachkraft zusätzliche Steckdosen setzen zu lassen.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Genau: Gefahr beseitigen, erklären, fachgerechte Lösung empfehlen.' },
             { text: 'Selbst schnell eine neue Steckdose setzen.', score: 0, effects: { zufriedenheit: -4 }, feedback: 'Das dürfen nur Elektrofachkräfte!' },
             { text: 'Eine zweite Steckdosenleiste dahinterstecken, dann reicht der Platz.', score: 0, effects: { zufriedenheit: -10 }, feedback: 'Hintereinandergesteckte Mehrfachsteckdosen erhöhen die Brandgefahr noch weiter.' }
