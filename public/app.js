@@ -253,7 +253,8 @@ function taskHTML(t) {
   }
   if (t.type === 'konfig') input = konfigHTML(t, done ? r.payload.sel : null);
   let pre = '';
-  if (t.table) pre += `<div class="tbl"><table class="rank"><tr>${t.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${t.table.rows.map(row => `<tr>${row.map((c, i) => i ? `<td>${esc(c)}</td>` : `<td><b>${esc(c)}</b></td>`).join('')}</tr>`).join('')}</table></div>`;
+  if (t.table) { const num = t.table.num || []; const last = t.table.rows.length - 1;
+    pre += `<div class="tbl">${t.table.title ? `<b>${esc(t.table.title)}</b>` : ''}<table class="rank dt"><tr>${t.table.head.map((h, i) => `<th class="${num.includes(i) ? 'n' : ''}">${esc(h)}</th>`).join('')}</tr>${t.table.rows.map((row, ri) => `<tr class="${ri === last && /summe/i.test(row.join(' ')) ? 'sum' : ''}">${row.map((c, i) => `<td class="${num.includes(i) ? 'n' : ''}">${i || t.table.plain ? esc(c) : `<b>${esc(c)}</b>`}</td>`).join('')}</tr>`).join('')}</table>${t.table.note ? `<div class="mute" style="font-size:12px;margin-top:6px">${esc(t.table.note)}</div>` : ''}</div>`; }
   if (t.activities) pre += vorgangslisteHTML(t.activities);
   if (t.rules) pre += `<div class="rules"><b>Regeln</b><ol>${t.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
   let fb = '';

@@ -631,13 +631,256 @@ const ep3 = {
   ]
 };
 
+// ===================================================================
+// Episode 4 – Kapitel 2.8 (gemeinsame Geräteliste, Preise aus Mainboard 3D)
+// ===================================================================
+const r2 = n => Math.round(n * 100) / 100;
+const pz = n => String(n).replace('.', ',') + ' %';
+const KASSEN_PC = ['cpu-i3-13100', 'mb-b760m-ds3h-ddr4', 'ram-d4-2x16-3200', 'ssd-sn770-1tb', 'cool-nh-l9i', 'psu-sp10-450', 'case-define7c'];
+const PAKET = [['lap-e14', 1], ['tab-active5', 2], ['mon-kueche', 1], ['mon-kunde', 1], ['kas-bon', 1], ['kas-lade', 1], ['kas-tse', 1], ['kas-lizenz', 1]];
+const K = { rabatt: 10, skonto: 2, bezugskosten: 49, hk: 25, gewinn: 12, kSkonto: 2, kRabatt: 5, ust: 19,
+  lohn: 40800, agAnteil: 21, gemein: 36000, stunden: 1400, gZuschlag: 15,
+  dl: [['Netzwerk in der Filiale verkabeln', 6], ['Kassen-PC aufbauen und einrichten', 4], ['Laptop und Tablets einrichten', 3], ['Kassensoftware und TSE einrichten', 4], ['Personal schulen', 3]], anfahrt: 2, anfahrtPreis: 35,
+  betrieb: [['Strom aller Geräte', 180], ['Wartungsvertrag „Gastro-Sorglos“', 360], ['Software-Updates Kasse', 240]], jahre: 3, entsorgung: 50,
+  nutzen: [['weniger verlorene Bestellungen: 15 pro Monat × 9 € Deckungsbeitrag', 135], ['Zeitersparnis: 12 Stunden pro Monat × 14 € Lohnkosten', 168]], laufend: 65 };
+
+function basis4() {
+  const cat = MB.catalog(); const P = Object.fromEntries(cat.parts.map(x => [x.id, x]));
+  const pcParts = KASSEN_PC.map(id => P[id]).filter(Boolean);
+  const pcPreis = pcParts.reduce((a, x) => a + x.price, 0);
+  const rows = [{ name: 'Kassen-PC (Referenzkonfiguration)', menge: 1, ep: pcPreis }]
+    .concat(PAKET.map(([id, m]) => { const d = MB.device(id) || { name: id, price: 0 }; return { name: d.name, menge: m, ep: d.price }; }));
+  rows.forEach(r => { r.summe = r.menge * r.ep; });
+  const L = rows.reduce((a, r) => a + r.summe, 0);
+  const zep = r2(L * (1 - K.rabatt / 100)), bep = r2(zep * (1 - K.skonto / 100)), bp = r2(bep + K.bezugskosten);
+  const sk = r2(bp * (1 + K.hk / 100)), bvp = r2(sk * (1 + K.gewinn / 100)), zvp = r2(bvp / (1 - K.kSkonto / 100)), lvp = r2(zvp / (1 - K.kRabatt / 100));
+  const lohnkosten = r2(K.lohn * (1 + K.agAnteil / 100)); const skStd = r2((lohnkosten + K.gemein) / K.stunden); const satz = r2(skStd * (1 + K.gZuschlag / 100));
+  const dlStunden = K.dl.reduce((a, d) => a + d[1], 0); const dl = r2(dlStunden * satz + K.anfahrt * K.anfahrtPreis);
+  const angebotNetto = r2(zvp + dl); // Kundenrabatt ist abgezogen, Skonto erst bei Zahlung
+  const betriebJahr = K.betrieb.reduce((a, b) => a + b[1], 0); const tco = r2(angebotNetto + betriebJahr * K.jahre + K.entsorgung);
+  const nutzenMonat = K.nutzen.reduce((a, b) => a + b[1], 0) - K.laufend;
+  const amort = Math.round(angebotNetto / nutzenMonat * 10) / 10;
+  const roi = Math.round(((nutzenMonat * 36 - angebotNetto) / angebotNetto) * 1000) / 10;
+  return { rows, pcInfo: pcParts.map(x => `${x.name} (${eur(x.price)})`).join(', '), L, zep, bep, bp, sk, bvp, zvp, lvp, lohnkosten, skStd, satz, dlStunden, dl, angebotNetto, betriebJahr, tco, nutzenMonat, amort, roi, version: MB.status().version };
+}
+const listeTable = b => ({ title: 'Geräteliste – Listeneinkaufspreise netto (Katalog des Großhändlers)', head: ['Artikel', 'Einzelpreis', 'Gesamt'], num: [1, 2], plain: true,
+  rows: b.rows.map(r => [`${r.menge} × ${r.name}`, eur(r.ep), eur(r.summe)]).concat([['Summe', '', eur(b.L)]]),
+  note: b.pcInfo ? 'Kassen-PC = ' + b.pcInfo : '' });
+
+const ep4 = {
+  id: 'ep4', nr: 4, kapitel: '2.8', ready: true, revenue: 4000, basis: basis4,
+  title: 'Das Angebot',
+  teaser: 'Kalkuliert euer Angebot – Handelskalkulation, Stundensatz, TCO und Amortisation. Mario vergibt den Auftrag!',
+  intro: [
+    { who: CHEFIN, text: 'Damit alle Angebote vergleichbar sind, hat Mario eine feste Geräteliste vorgegeben. Die Einkaufspreise stehen im Katalog unseres Großhändlers.' },
+    { who: MARIO, text: 'Ich will ein sauberes Angebot: Geräte, Arbeitszeit, alles drin. Und sagt mir, wann sich das für mich rechnet!' },
+    { who: 'Erzähler', text: 'Jetzt entscheidet sich die Ausschreibung: Die Firma mit dem besten Ergebnis bekommt den Auftrag.' }
+  ],
+  outro: [
+    { who: MARIO, text: 'Das ist ein Angebot, das ich verstehe. Ich unterschreibe!' },
+    { who: 'Erzähler', text: 'Die vierte Filiale wächst auf eurer Stadtkarte. Schaut in der Rangliste nach, wer die Ausschreibung gewonnen hat.' }
+  ],
+  tasks: [
+    {
+      id: 'fixvar', type: 'match', points: 6, lexikon: 'kosten',
+      title: 'Fixe oder variable Kosten?',
+      scene: [{ who: CHEFIN, text: 'Bevor wir kalkulieren: Welche Kosten hat unsere Firma immer – und welche nur, wenn wir einen Auftrag ausführen?' }],
+      question: 'Ordnet die Kosten eurer IT-Firma zu.',
+      categories: ['fixe Kosten', 'variable Kosten'],
+      items: [
+        { text: 'Miete für Büro und Lager', answer: 'fixe Kosten' },
+        { text: 'Gehälter der fest angestellten Mitarbeiter', answer: 'fixe Kosten' },
+        { text: 'Leasingrate für den Firmenwagen', answer: 'fixe Kosten' },
+        { text: 'Einkauf der Geräte für Marios Filiale', answer: 'variable Kosten' },
+        { text: 'Kabel und Kleinmaterial für die Installation', answer: 'variable Kosten' },
+        { text: 'Kraftstoff für die Fahrten zu Kunden', answer: 'variable Kosten' }
+      ],
+      explain: 'Fixe Kosten fallen unabhängig von der Auftragsmenge an. Variable Kosten steigen und fallen mit der Menge der Aufträge.'
+    },
+    {
+      id: 'buchfuehrung', type: 'match', points: 6, lexikon: 'buchfuehrung',
+      title: 'Welche Buchführung?',
+      scene: [{ who: MARIO, text: 'Mein Steuerberater redet von EÜR und Bilanz. Was betrifft mich, was betrifft eure GmbH?' }],
+      question: 'Ordnet jede Aussage der Einnahmen-Überschuss-Rechnung (EÜR) oder der doppelten Buchführung mit Bilanz zu.',
+      categories: ['EÜR', 'doppelte Buchführung (Bilanz)'],
+      items: [
+        { text: 'Gewinn = Betriebseinnahmen − Betriebsausgaben (Zuflussprinzip).', answer: 'EÜR' },
+        { text: 'Erlaubt für Freiberufler und kleine Gewerbetreibende ohne Buchführungspflicht.', answer: 'EÜR' },
+        { text: 'Mario als Einzelunternehmer mit unter 800.000 € Umsatz und 80.000 € Gewinn darf sie nutzen.', answer: 'EÜR' },
+        { text: 'Pflicht für eure IT-Firma als GmbH (Kaufmann kraft Rechtsform).', answer: 'doppelte Buchführung (Bilanz)' },
+        { text: 'Jeder Geschäftsvorfall wird im Soll und im Haben gebucht.', answer: 'doppelte Buchführung (Bilanz)' },
+        { text: 'Zum Jahresende werden Vermögen und Schulden gegenübergestellt, dazu kommt eine Gewinn- und Verlustrechnung.', answer: 'doppelte Buchführung (Bilanz)' }
+      ],
+      explain: 'Kaufleute nach HGB (z. B. GmbH) müssen doppelt buchen und bilanzieren. Kleine Einzelunternehmen (Grenzen § 241a HGB / § 141 AO: 800.000 € Umsatz, 80.000 € Gewinn) und Freiberufler dürfen die einfachere EÜR nutzen.'
+    },
+    {
+      id: 'schema', type: 'order', points: 8, lexikon: 'handelskalkulation',
+      title: 'Das Kalkulationsschema',
+      scene: [{ who: CHEFIN, text: 'Unser Azubi hat das Kalkulationsschema durcheinandergebracht. Bringt die Zwischenergebnisse in die richtige Reihenfolge!' }],
+      question: 'Sortiert die Stufen der Handelskalkulation vom Einkauf bis zum Verkauf.',
+      steps: [
+        'Listeneinkaufspreis (Preis laut Katalog des Großhändlers)',
+        'Zieleinkaufspreis (nach Abzug des Liefererrabatts)',
+        'Bareinkaufspreis (nach Abzug des Liefererskontos)',
+        'Bezugspreis / Einstandspreis (plus Bezugskosten wie Fracht)',
+        'Selbstkostenpreis (plus Handlungskosten)',
+        'Barverkaufspreis (plus Gewinn)',
+        'Zielverkaufspreis (plus Kundenskonto)',
+        'Listenverkaufspreis netto (plus Kundenrabatt)'
+      ],
+      explain: 'Bezugskalkulation (Einkauf): Listeneinkaufspreis → Bezugspreis. Verkaufskalkulation: Bezugspreis → Selbstkosten → Listenverkaufspreis. Danach kommt noch die Umsatzsteuer dazu.'
+    },
+    {
+      id: 'bezugspreis', type: 'number', points: 6, lexikon: 'handelskalkulation', unit: '€', live: true,
+      title: 'Was kosten uns die Geräte?',
+      scene: [{ who: 'Großhändler', text: 'Für euch als Fachhändler gibt es 10 % Rabatt. Bei Zahlung innerhalb von 10 Tagen nochmal 2 % Skonto. Die Lieferung kostet pauschal 49 €.' }],
+      hint: 'Listeneinkaufspreis − Liefererrabatt = Zieleinkaufspreis − Liefererskonto = Bareinkaufspreis + Bezugskosten = Bezugspreis. Jeden Schritt auf Cent runden.',
+      generate(seed, b) {
+        return {
+          table: listeTable(b),
+          question: `Berechnet den Bezugspreis für die gesamte Geräteliste. Liefererrabatt ${pz(K.rabatt)}, Liefererskonto ${pz(K.skonto)}, Bezugskosten ${eur(K.bezugskosten)}.`,
+          answer: b.bp, tolerance: 0.5,
+          explain: `Listeneinkaufspreis ${eur(b.L)} − ${pz(K.rabatt)} Rabatt = Zieleinkaufspreis ${eur(b.zep)} − ${pz(K.skonto)} Skonto = Bareinkaufspreis ${eur(b.bep)} + Bezugskosten ${eur(K.bezugskosten)} = Bezugspreis ${eur(b.bp)}.`
+        };
+      }
+    },
+    {
+      id: 'verkaufspreis', type: 'number', points: 8, lexikon: 'handelskalkulation', unit: '€', live: true,
+      title: 'Der Verkaufspreis',
+      scene: [{ who: CHEFIN, text: 'Ich habe den Bezugspreis nachgerechnet – damit rechnen alle weiter. Jetzt kommen unsere Kosten und unser Gewinn drauf.' }],
+      hint: 'Selbstkosten = Bezugspreis + Handlungskosten (vom Hundert). Barverkaufspreis = Selbstkosten + Gewinn (vom Hundert). Kundenskonto und Kundenrabatt werden IM HUNDERT gerechnet: Zielverkaufspreis = Barverkaufspreis ÷ 0,98; Listenverkaufspreis = Zielverkaufspreis ÷ 0,95.',
+      generate(seed, b) {
+        return {
+          question: `Bezugspreis: ${eur(b.bp)}. Eure Firma rechnet mit ${pz(K.hk)} Handlungskosten und ${pz(K.gewinn)} Gewinn. Mario soll ${pz(K.kSkonto)} Skonto und ${pz(K.kRabatt)} Rabatt bekommen können. Wie hoch ist der Listenverkaufspreis (netto) der Geräte?`,
+          answer: b.lvp, tolerance: 1,
+          explain: `Bezugspreis ${eur(b.bp)} + ${pz(K.hk)} = Selbstkosten ${eur(b.sk)} + ${pz(K.gewinn)} = Barverkaufspreis ${eur(b.bvp)}. Kundenskonto im Hundert: ${eur(b.bvp)} ÷ 0,98 = Zielverkaufspreis ${eur(b.zvp)}. Kundenrabatt im Hundert: ${eur(b.zvp)} ÷ 0,95 = Listenverkaufspreis ${eur(b.lvp)}.`
+        };
+      }
+    },
+    {
+      id: 'stundensatz', type: 'number', points: 6, lexikon: 'stundensatz', unit: '€ pro Stunde', live: true,
+      title: 'Was kostet eine Technikerstunde?',
+      scene: [{ who: CHEFIN, text: 'Die Geräte sind das eine – aber unser Techniker arbeitet auch zwei Tage in Marios Filiale. Was müssen wir pro Stunde verlangen?' }],
+      hint: 'Stundensatz = (Lohnkosten + anteilige Gemeinkosten) ÷ produktive Stunden, dann Gewinnzuschlag. Zwischenergebnisse auf Cent runden.',
+      generate(seed, b) {
+        return {
+          question: `Euer Techniker verdient ${eur(K.lohn)} brutto im Jahr. Dazu kommen ${pz(K.agAnteil)} Arbeitgeberanteil zur Sozialversicherung. Auf ihn entfallen ${eur(K.gemein)} Gemeinkosten pro Jahr (Fahrzeug, Werkzeug, Büro, Verwaltung). Er arbeitet ${K.stunden.toLocaleString('de-DE')} produktive (beim Kunden abrechenbare) Stunden im Jahr. Ihr rechnet ${pz(K.gZuschlag)} Gewinnzuschlag. Wie hoch ist der Stundensatz (netto)?`,
+          answer: b.satz, tolerance: 0.05,
+          explain: `Lohnkosten: ${eur(K.lohn)} × 1,${String(K.agAnteil).padStart(2, '0')} = ${eur(b.lohnkosten)}. + Gemeinkosten ${eur(K.gemein)} = ${eur(r2(b.lohnkosten + K.gemein))}. ÷ ${K.stunden.toLocaleString('de-DE')} h = ${eur(b.skStd)} Selbstkosten je Stunde. + ${pz(K.gZuschlag)} Gewinn = ${eur(b.satz)} pro Stunde.`
+        };
+      }
+    },
+    {
+      id: 'dienstleistung', type: 'number', points: 4, lexikon: 'stundensatz', unit: '€', live: true,
+      title: 'Der Dienstleistungsanteil',
+      scene: [{ who: CHEFIN, text: 'Hier ist unsere Arbeitsplanung für die Filiale. Rechnet aus, was wir dafür berechnen.' }],
+      hint: 'Summe der Stunden × Stundensatz + Anfahrten.',
+      generate(seed, b) {
+        return {
+          table: { head: ['Tätigkeit', 'Stunden'], rows: K.dl.map(d => [d[0], String(d[1])]).concat([['Summe', String(b.dlStunden)]]) },
+          question: `Stundensatz: ${eur(b.satz)}. Dazu kommen ${K.anfahrt} Anfahrten zu je ${eur(K.anfahrtPreis)} pauschal. Wie hoch ist der Dienstleistungsanteil (netto) im Angebot?`,
+          answer: b.dl, tolerance: 0.5,
+          explain: `${b.dlStunden} h × ${eur(b.satz)} = ${eur(r2(b.dlStunden * b.satz))} + ${K.anfahrt} × ${eur(K.anfahrtPreis)} = ${eur(b.dl)}.`
+        };
+      }
+    },
+    {
+      id: 'tco', type: 'number', points: 5, lexikon: 'tco', unit: '€', live: true,
+      title: 'Was kostet die Technik wirklich? (TCO)',
+      scene: [{ who: MARIO, text: 'Der Anschaffungspreis ist doch nicht alles, oder? Was kostet mich das Ganze in drei Jahren?' }],
+      hint: 'TCO = Anschaffungskosten + laufende Kosten über die Nutzungsdauer + Kosten am Ende (z. B. Entsorgung).',
+      generate(seed, b) {
+        return {
+          table: { head: ['Laufende Kosten pro Jahr', 'Betrag'], rows: K.betrieb.map(x => [x[0], eur(x[1])]).concat([['Summe pro Jahr', eur(b.betriebJahr)]]) },
+          question: `Euer Angebot an Mario beträgt netto ${eur(b.angebotNetto)} (Geräte nach Abzug des Kundenrabatts: ${eur(b.zvp)}, plus Dienstleistung ${eur(b.dl)}). Die Nutzungsdauer ist ${K.jahre} Jahre, am Ende kostet die Entsorgung ${eur(K.entsorgung)}. Wie hoch sind die Gesamtkosten (Total Cost of Ownership) für Mario?`,
+          answer: b.tco, tolerance: 0.5,
+          explain: `${eur(b.angebotNetto)} + ${K.jahre} × ${eur(b.betriebJahr)} + ${eur(K.entsorgung)} = ${eur(b.tco)}. Die laufenden Kosten machen einen großen Teil der Gesamtkosten aus – darum lohnt der Blick über den Kaufpreis hinaus.`
+        };
+      }
+    },
+    {
+      id: 'amortisation', type: 'number', points: 5, lexikon: 'roi', unit: 'Monate', live: true,
+      title: 'Wann rechnet sich das?',
+      scene: [{ who: MARIO, text: 'Ihr sagt, mit der neuen Technik verdiene ich mehr. Wann habe ich das Geld wieder drin?' }],
+      hint: 'Amortisationsdauer = Investition ÷ monatlicher Nutzen (Rückfluss). Auf eine Nachkommastelle runden.',
+      generate(seed, b) {
+        return {
+          table: { head: ['Nutzen und laufende Kosten pro Monat', 'Betrag'], rows: K.nutzen.map(x => [x[0], '+ ' + eur(x[1])]).concat([['laufende Kosten (Strom, Wartung, Updates)', '− ' + eur(K.laufend)], ['Rückfluss pro Monat', eur(b.nutzenMonat)]]) },
+          question: `Investition: ${eur(b.angebotNetto)} netto. Nach wie vielen Monaten hat sich die Investition für Mario amortisiert?`,
+          answer: b.amort, tolerance: 0.15,
+          explain: `${eur(b.angebotNetto)} ÷ ${eur(b.nutzenMonat)} pro Monat = ${String(b.amort).replace('.', ',')} Monate. Danach verdient Mario mit der Technik Geld.`
+        };
+      }
+    },
+    {
+      id: 'roi', type: 'number', points: 4, lexikon: 'roi', unit: '%', live: true,
+      title: 'Die Rendite der Investition (ROI)',
+      scene: [{ who: MARIO, text: 'Und wie viel Prozent bringt mir das in drei Jahren?' }],
+      hint: 'ROI = (Rückfluss gesamt − Investition) ÷ Investition × 100. Auf eine Nachkommastelle runden.',
+      generate(seed, b) {
+        return {
+          question: `Investition: ${eur(b.angebotNetto)}. Rückfluss: ${eur(b.nutzenMonat)} pro Monat über 36 Monate. Wie hoch ist der Return on Investment (ROI) nach drei Jahren?`,
+          answer: b.roi, tolerance: 0.2,
+          explain: `Rückfluss gesamt: 36 × ${eur(b.nutzenMonat)} = ${eur(36 * b.nutzenMonat)}. ROI = (${eur(36 * b.nutzenMonat)} − ${eur(b.angebotNetto)}) ÷ ${eur(b.angebotNetto)} × 100 = ${String(b.roi).replace('.', ',')} %.`
+        };
+      }
+    },
+    {
+      id: 'angebot', type: 'text', points: 12, lexikon: 'angebot', minWords: 70, maxWords: 300, live: true,
+      title: 'Das Angebot an Mario',
+      scene: [{ who: CHEFIN, text: 'Jetzt fassen wir alles zu einem richtigen Angebot zusammen. Mario muss alles nachvollziehen können!' }],
+      generate(seed, b) {
+        return {
+          question: `Schreibt das Angebot an Mario. Verwendet diese Werte: Geräte laut Liste, Listenverkaufspreis ${eur(b.lvp)} abzüglich ${pz(K.kRabatt)} Rabatt (= ${eur(b.zvp)}), Dienstleistung ${eur(b.dl)} (${b.dlStunden} Stunden + Anfahrten). Ergänzt Umsatzsteuer ${pz(K.ust)}, den Bruttobetrag, ${pz(K.kSkonto)} Skonto bei Zahlung innerhalb von 10 Tagen, Lieferzeit und wie lange das Angebot gilt.`
+        };
+      },
+      checklist: [
+        'Anrede, Bezug (Angebot Nr./Datum) und Gruß sind vorhanden.',
+        'Geräte und Dienstleistung sind als eigene Positionen aufgeführt.',
+        'Rabatt ist richtig abgezogen und der Nettobetrag stimmt.',
+        'Umsatzsteuer (19 %) und Bruttobetrag sind richtig berechnet.',
+        'Zahlungsbedingungen (Skonto, Zahlungsziel), Lieferzeit und Gültigkeit des Angebots sind genannt.',
+        'Der Text ist kundenfreundlich, übersichtlich und weitgehend fehlerfrei.'
+      ],
+      sample: 'Beispiel: Angebot Nr. 2026-041 vom 07.12.2026. Sehr geehrter Herr Mario, vielen Dank für Ihre Anfrage. Pos. 1 Geräte laut Liste: Listenpreis … abzüglich 5 % Rabatt = … € netto. Pos. 2 Installation, Einrichtung und Schulung (20 Std.) inkl. 2 Anfahrten: … € netto. Summe netto … €, zzgl. 19 % USt … €, Gesamtbetrag … € brutto. Zahlbar innerhalb von 30 Tagen netto oder innerhalb von 10 Tagen mit 2 % Skonto. Lieferzeit ca. 2 Wochen nach Auftrag. Das Angebot gilt bis zum 31.01.2027. Wir freuen uns auf Ihren Auftrag. Mit freundlichen Grüßen …'
+    },
+    {
+      id: 'ereignis4', type: 'decision', points: 6, lexikon: 'handelskalkulation',
+      title: 'Ereignis!',
+      variants: [
+        {
+          scene: [{ who: MARIO, text: 'Euer Angebot ist gut. Aber 10 % mehr Rabatt – sonst nehme ich die andere Firma!' }],
+          question: 'Wie reagiert ihr auf Marios Forderung?',
+          options: [
+            { text: 'Sofort zusagen – Hauptsache, wir bekommen den Auftrag.', score: 0.2, effects: { kasse: -500 }, feedback: 'Euer Gewinn schmilzt. Wer sofort nachgibt, wirkt außerdem, als wäre der Preis vorher zu hoch gewesen.' },
+            { text: 'Die Preisuntergrenze (Selbstkosten) im Blick behalten und ein Gegenangebot machen: etwas Rabatt nur gegen einen 3-Jahres-Wartungsvertrag oder einen kleineren Leistungsumfang.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Professionell: Ihr gebt nur gegen eine Gegenleistung nach und bleibt über euren Selbstkosten.' },
+            { text: 'Rabatt bis unter die Selbstkosten geben, das holen wir später rein.', score: 0, effects: { kasse: -1200 }, feedback: 'Unter Selbstkosten macht ihr mit jedem Auftrag Verlust.' },
+            { text: 'Kategorisch ablehnen und das Gespräch beenden.', score: 0.3, effects: { zufriedenheit: -6 }, feedback: 'Der Preis ist geschützt, aber der Kunde fühlt sich nicht ernst genommen.' }
+          ]
+        },
+        {
+          scene: [{ who: MARIO, text: 'Die Konkurrenz ist 20 % billiger! Allerdings ohne Schulung und ohne Wartung.' }],
+          question: 'Wie überzeugt ihr Mario?',
+          options: [
+            { text: 'Den Preis sofort um 20 % senken.', score: 0.2, effects: { kasse: -900 }, feedback: 'Damit verdient ihr kaum noch etwas – und vergleicht Äpfel mit Birnen.' },
+            { text: 'Die Angebote auf gleicher Basis vergleichen: fehlende Schulung und Wartung einrechnen und mit der TCO über drei Jahre argumentieren.', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Genau: Wer die Gesamtkosten zeigt, verkauft Nutzen statt Preis.' },
+            { text: 'Die Konkurrenz schlechtmachen.', score: 0.1, effects: { zufriedenheit: -4 }, feedback: 'Unprofessionell und wenig überzeugend.' },
+            { text: 'Schulung und Wartung heimlich aus dem Angebot streichen.', score: 0, effects: { zufriedenheit: -12 }, feedback: 'Mario merkt es spätestens bei der ersten Störung.' }
+          ]
+        }
+      ],
+      explain: 'Die Preisuntergrenze liegt langfristig bei den Selbstkosten. Preisnachlässe sollten nur gegen Gegenleistung gewährt werden. Gegen billige Konkurrenz helfen Nutzenargumente und TCO-Vergleiche.'
+    }
+  ]
+};
+
 const soon = (id, nr, kapitel, title, teaser) => ({ id, nr, kapitel, title, teaser, ready: false, revenue: 0, tasks: [] });
 
 const EPISODES = [
   ep1,
   ep2,
   ep3,
-  soon('ep4', 4, '2.8', 'Das Angebot', 'Kalkuliert euer Angebot – mit Stundensatz, TCO und Amortisation. Mario vergibt den Auftrag!'),
+  ep4,
   soon('ep5', 5, '2.9', 'Einkauf beim Großhändler', 'Drei Lieferanten, drei Angebote: Angebotsvergleich, Nutzwertanalyse und AGB-Fallen.'),
   soon('ep6', 6, '2.10', 'Lieferung und Übergabe', 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und Übergabe.')
 ];
@@ -886,7 +1129,82 @@ const LEXIKON = {
     ],
     beispiel: 'Anschaffungswert 2.500 €, Leasingfaktor 2,9 % → Rate 72,50 € pro Monat. Über 36 Monate: 2.610 €, also 110 € Mehrkosten gegenüber dem Kauf.',
     merke: 'Kauf = günstig, aber Kapital weg · Leasing/DaaS = planbar, aber Mehrkosten.'
+  },
+  // ---------------- Episode 4 ----------------
+  kosten: {
+    title: 'Umsatz, Kosten, Gewinn und Rendite', kapitel: '2.8.1',
+    kurz: 'Ein Unternehmen arbeitet wirtschaftlich, wenn die Umsatzerlöse dauerhaft höher sind als die Kosten.',
+    abschnitte: [
+      { h: 'Grundbegriffe', liste: ['Umsatz (Erlös) = verkaufte Menge × Verkaufspreis (netto)', 'Kosten = Werteverzehr für die Leistungserstellung (Material, Personal, Miete …)', 'Gewinn = Umsatz − Kosten (negativ: Verlust)'] },
+      { h: 'Fixe und variable Kosten', liste: ['fixe Kosten: unabhängig von der Menge (Miete, Gehälter, Versicherungen, Leasingraten)', 'variable Kosten: abhängig von der Menge (Wareneinkauf, Material, Fahrtkosten, Provisionen)', 'Gesamtkosten = Fixkosten + variable Kosten'] },
+      { h: 'Rendite', liste: ['Umsatzrendite = Gewinn ÷ Umsatz × 100', 'Eigenkapitalrendite = Gewinn ÷ Eigenkapital × 100', 'ROI = (Rückfluss − Investition) ÷ Investition × 100'] }
+    ],
+    beispiel: 'Umsatz 480.000 €, Kosten 444.000 € → Gewinn 36.000 €, Umsatzrendite 7,5 %.',
+    merke: 'Umsatz ist nicht Gewinn: Erst nach Abzug aller Kosten bleibt etwas übrig.'
+  },
+  buchfuehrung: {
+    title: 'Buchführungsarten', kapitel: '2.8.1',
+    kurz: 'Unternehmen müssen ihre Geschäftsvorfälle aufzeichnen. Welche Art Pflicht ist, hängt von Rechtsform und Größe ab.',
+    abschnitte: [
+      { h: 'Einnahmen-Überschuss-Rechnung (EÜR)', liste: ['einfache Gegenüberstellung: Betriebseinnahmen − Betriebsausgaben = Gewinn', 'Zuflussprinzip: gezählt wird, wann Geld fließt', 'erlaubt für Freiberufler und kleine Gewerbetreibende ohne Buchführungspflicht (Grenzen seit 2024: 800.000 € Umsatz und 80.000 € Gewinn, § 241a HGB, § 141 AO)'] },
+      { h: 'Doppelte Buchführung mit Bilanz', liste: ['Pflicht für Kaufleute nach HGB (z. B. GmbH, AG, eingetragene Einzelkaufleute über den Grenzen)', 'jeder Geschäftsvorfall wird doppelt gebucht: Soll und Haben', 'Jahresabschluss: Bilanz (Vermögen und Kapital) und Gewinn- und Verlustrechnung (GuV)'] },
+      { h: 'Grundsätze', text: 'GoB/GoBD: vollständig, richtig, zeitgerecht, geordnet, unveränderbar. Keine Buchung ohne Beleg. Aufbewahrung: 10 Jahre für Bücher und Belege.' }
+    ],
+    merke: 'Kleine Einzelunternehmen dürfen EÜR, eine GmbH muss bilanzieren.'
+  },
+  handelskalkulation: {
+    title: 'Handelskalkulation', kapitel: '2.8.2',
+    kurz: 'Mit der Handelskalkulation wird aus dem Einkaufspreis eines Artikels der Verkaufspreis berechnet.',
+    abschnitte: [
+      { h: 'Bezugskalkulation (Einkauf)', liste: ['Listeneinkaufspreis', '− Liefererrabatt (vom Hundert) = Zieleinkaufspreis', '− Liefererskonto (vom Hundert) = Bareinkaufspreis', '+ Bezugskosten (Fracht, Verpackung, Versicherung) = Bezugspreis (Einstandspreis)'] },
+      { h: 'Verkaufskalkulation', liste: ['Bezugspreis', '+ Handlungskosten (vom Hundert) = Selbstkostenpreis', '+ Gewinn (vom Hundert) = Barverkaufspreis', '+ Kundenskonto (im Hundert: ÷ (1 − Skontosatz)) = Zielverkaufspreis', '+ Kundenrabatt (im Hundert: ÷ (1 − Rabattsatz)) = Listenverkaufspreis netto', '+ Umsatzsteuer 19 % = Listenverkaufspreis brutto'] },
+      { h: 'Warum „im Hundert“?', text: 'Skonto und Rabatt zieht der Kunde später vom Zielverkaufs- bzw. Listenverkaufspreis ab. Damit danach genau der Barverkaufspreis übrig bleibt, muss man rückwärts rechnen: der höhere Preis ist 100 %, der Barverkaufspreis z. B. 98 %.' },
+      { h: 'Kalkulationszuschlag und Handelsspanne', text: 'Kalkulationszuschlag = (Listenverkaufspreis netto − Bezugspreis) ÷ Bezugspreis × 100. Handelsspanne = (Listenverkaufspreis netto − Bezugspreis) ÷ Listenverkaufspreis netto × 100.' }
+    ],
+    beispiel: 'Bezugspreis 1.000 € → +25 % = 1.250 € → +12 % = 1.400 € → ÷ 0,98 = 1.428,57 € → ÷ 0,95 = 1.503,76 € Listenverkaufspreis netto.',
+    merke: 'Einkauf: vom Hundert abziehen · Verkauf: Gewinn vom Hundert, Skonto und Rabatt im Hundert.'
+  },
+  stundensatz: {
+    title: 'Stundensatzkalkulation für Dienstleistungen', kapitel: '2.8.3',
+    kurz: 'Ein IT-Dienstleister verkauft Arbeitszeit. Der Stundensatz muss alle Kosten decken und einen Gewinn bringen.',
+    abschnitte: [
+      { h: 'Rechenweg', liste: ['Lohnkosten = Bruttolohn + Arbeitgeberanteil Sozialversicherung (ca. 20–21 %)', '+ anteilige Gemeinkosten (Fahrzeug, Werkzeug, Büro, Verwaltung, Weiterbildung)', '÷ produktive Stunden pro Jahr = Selbstkosten je Stunde', '+ Gewinnzuschlag = Stundensatz netto', '+ Umsatzsteuer = Stundensatz brutto'] },
+      { h: 'Produktive Stunden', text: 'Von rund 1.700 bezahlten Jahresstunden fallen Urlaub, Krankheit, Fortbildung, Fahrzeiten und interne Arbeit ab. Abrechenbar sind oft nur 1.300–1.500 Stunden.' },
+      { h: 'Im Angebot', text: 'Dienstleistungsanteil = geplante Stunden × Stundensatz + Pauschalen (Anfahrt, Material).' }
+    ],
+    merke: 'Je weniger produktive Stunden, desto höher muss der Stundensatz sein.'
+  },
+  tco: {
+    title: 'Total Cost of Ownership (TCO)', kapitel: '2.8.4',
+    kurz: 'Die TCO umfasst alle Kosten eines IT-Systems über die gesamte Nutzungsdauer – nicht nur den Kaufpreis.',
+    abschnitte: [
+      { h: 'Direkte Kosten', liste: ['Anschaffung: Hardware, Software, Lizenzen', 'Einführung: Installation, Einrichtung, Schulung', 'Betrieb: Strom, Wartung, Support, Updates, Lizenzverlängerungen', 'Ende: Datenlöschung, Entsorgung, Umstellung'] },
+      { h: 'Indirekte Kosten', liste: ['Ausfallzeiten bei Störungen', 'Zeit der Mitarbeiter für Selbsthilfe', 'Einarbeitung'] },
+      { h: 'Nutzen der TCO', text: 'Angebote werden vergleichbar: Ein billiges Gerät mit hohen Folgekosten kann teurer sein als ein teureres mit Service.' }
+    ],
+    merke: 'Der Kaufpreis ist nur die Spitze des Eisbergs.'
+  },
+  roi: {
+    title: 'ROI und Amortisation', kapitel: '2.8.4',
+    kurz: 'Mit ROI und Amortisationsdauer bewertet man, ob sich eine Investition lohnt.',
+    abschnitte: [
+      { h: 'Amortisationsdauer', text: 'Zeitraum, bis die Investition durch Rückflüsse (Mehrerlöse oder Einsparungen minus laufende Kosten) wieder hereingeholt ist. Amortisationsdauer = Investition ÷ Rückfluss pro Periode. Je kürzer, desto geringer das Risiko.' },
+      { h: 'Return on Investment (ROI)', text: 'ROI = (Rückfluss gesamt − Investition) ÷ Investition × 100. Ein ROI von 50 % bedeutet: Die Investition hat sich bezahlt gemacht und zusätzlich die Hälfte ihres Werts erwirtschaftet.' },
+      { h: 'Rückflüsse in der IT', liste: ['weniger Fehler und verlorene Aufträge', 'Zeitersparnis der Mitarbeiter', 'geringere Wartungs- und Energiekosten', 'neue Umsätze (z. B. Online-Bestellungen)'] }
+    ],
+    beispiel: 'Investition 6.000 €, Rückfluss 250 € pro Monat → Amortisation nach 24 Monaten. Nach 36 Monaten: 9.000 € Rückfluss → ROI = 50 %.',
+    merke: 'Amortisation = Wann ist das Geld wieder da? · ROI = Wie viel Prozent bringt es?'
+  },
+  angebot: {
+    title: 'Ein Angebot erstellen', kapitel: '2.8',
+    kurz: 'Ein Angebot ist eine verbindliche Willenserklärung: Der Anbieter ist an Preise und Bedingungen gebunden, solange das Angebot gilt.',
+    abschnitte: [
+      { h: 'Inhalte eines Angebots', liste: ['Absender, Empfänger, Datum, Angebotsnummer', 'Bezug auf die Anfrage', 'Positionen mit Menge, Bezeichnung, Einzelpreis und Gesamtpreis', 'Rabatte, Summe netto, Umsatzsteuer (19 %), Summe brutto', 'Lieferzeit und Leistungszeitraum', 'Zahlungsbedingungen (Zahlungsziel, Skonto)', 'Bindefrist / Gültigkeit des Angebots', 'Hinweis auf AGB, freundlicher Schluss'] },
+      { h: 'Rechtliches', text: 'Mit „freibleibend“ oder „ohne Gewähr“ schränkt man die Bindung ein. Ohne Frist gilt ein Angebot unter Abwesenden nur so lange, wie man unter normalen Umständen mit einer Antwort rechnen darf (§ 147 BGB).' }
+    ],
+    merke: 'Netto + 19 % USt = Brutto. Skonto erst bei Zahlung, Rabatt schon im Angebot.'
   }
+
 };
 
 module.exports = { EPISODES, LEXIKON };

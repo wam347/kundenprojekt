@@ -130,3 +130,6 @@ table.facts td { padding: 2px 4px; border-bottom: 1px solid #2a2f5a; } table.fac
 .konfsum { background: var(--green); color: #101225; padding: 8px 10px; border: var(--px) solid #0d0f22; margin: 8px 0; font-size: 18px; }
 .konfsum.over { background: var(--red); color: var(--ink); }
 li.lvl-err { color: #ff8a95; } li.lvl-warn { color: var(--yellow); }
+table.dt { font-size: 12px; } table.dt th, table.dt td { padding: 4px 3px; }
+table.dt td.n, table.dt th.n { text-align: right; white-space: nowrap; }
+table.dt tr.sum td { font-weight: 900; border-top: 2px solid var(--yellow); }

@@ -112,9 +112,15 @@ function taskFor(team, ep, task) {
     // Preise aus dem Katalog beim ersten Öffnen einfrieren, damit sich die Aufgabe für das Team nicht mehr ändert
     team.frozen = team.frozen || {};
     const key = ep.id + ':' + task.id;
+    let basis;
+    if (ep.basis) {
+      const bkey = ep.id + ':basis';
+      if (!team.frozen[bkey]) { team.frozen[bkey] = ep.basis(); save(); }
+      basis = team.frozen[bkey];
+    }
     if (!team.frozen[key]) {
       let g = {};
-      if (task.generate) g = task.generate(seed);
+      if (task.generate) g = task.generate(seed, basis);
       if (task.type === 'select') g.options = MB.devicesOf(task.cat).map(d => Object.assign({}, d));
       g.catalogVersion = MB.status().version; g.frozenAt = Date.now();
       team.frozen[key] = g; save();
@@ -199,7 +205,10 @@ function evaluate(t, payload) {
     return { ratio: right / t.items.length, feedback: t.explain || '', solution: t.items.map(it => `${it.text} → ${it.answer}`) };
   }
   if (t.type === 'number') {
-    const v = Number(String(payload.value).replace(/\s/g, '').replace(',', '.'));
+    let raw = String(payload.value || '').replace(/[\s€%]/g, '').replace(/[^\d,.-]/g, '');
+    if (raw.includes(',')) raw = raw.replace(/\./g, '').replace(',', '.');           // 3.909,51 → 3909.51
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(raw)) raw = raw.replace(/\./g, '');     // 3.909 → 3909
+    const v = raw === '' ? NaN : Number(raw);
     if (!isFinite(v)) throw new Error('Bitte eine Zahl eingeben.');
     const ok = Math.abs(v - t.answer) <= (t.tolerance || 0);
     return { ratio: ok ? 1 : 0, feedback: t.explain || '', solution: [`${String(t.answer).replace('.', ',')} ${t.unit || ''}`.trim()] };
