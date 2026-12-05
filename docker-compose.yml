@@ -1,6 +1,8 @@
 services:
   kundenprojekt:
     build: .
+    image: kundenprojekt:latest
+    pull_policy: build     # Portainer baut das Image bei jedem Redeploy aus dem Git-Stand neu
     container_name: kundenprojekt
     restart: unless-stopped
     ports:
@@ -8,6 +10,9 @@ services:
     environment:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-bitte-aendern}
       - TZ=Europe/Berlin
+      # Gerätekatalog und Preise kommen aus Mainboard 3D (alle 15 Minuten neu geladen).
+      # Im Schulnetz z. B. http://192.168.2.40:8093 · "off" = nur mitgelieferte Preise
+      - MAINBOARD_URL=${MAINBOARD_URL:-https://mainboard-3d.walinski-it.de}
     volumes:
       - kundenprojekt-data:/data
 volumes:

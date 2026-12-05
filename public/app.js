@@ -244,6 +244,14 @@ function taskHTML(t) {
     input = list.map((k, pos) => `<div class="step"><div class="pos">${pos + 1}</div><div class="grow">${esc(t.steps[k])}</div>${done ? '' : `<div class="mv"><button class="btn small ghost" data-up="${pos}" ${pos === 0 ? 'disabled' : ''}>▲</button><button class="btn small ghost" data-dn="${pos}" ${pos === list.length - 1 ? 'disabled' : ''}>▼</button></div>`}</div>`).join('');
   }
   if (t.type === 'gantt') input = ganttHTML(t, done ? r.payload.starts : null);
+  if (t.type === 'select') {
+    const picked = done ? Number(r.payload.choice) : (state.selectPick && state.selectPick.task === t.id ? state.selectPick.i : -1);
+    input = `<div class="tbl"><b>Anforderungen</b><ul>${t.reqs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` + t.options.map((o, k) => `
+      <label class="opt dev ${picked === k ? 'sel' : ''}"><input type="radio" name="o" value="${k}" ${picked === k ? 'checked' : ''} ${done ? 'disabled' : ''}>
+        <div class="grow"><div class="row"><b class="grow">${esc(o.name)}</b><b class="price">${euro2(o.price)}</b></div><div class="mute">${esc(o.desc || '')}</div>
+        <table class="facts">${t.reqs.map((x, j) => `<tr><td>${esc(x.replace(/^(mind\.|höchstens) /, ''))}</td><td><b>${esc(o.facts[j])}</b></td></tr>`).join('')}</table></div></label>`).join('');
+  }
+  if (t.type === 'konfig') input = konfigHTML(t, done ? r.payload.sel : null);
   let pre = '';
   if (t.table) pre += `<div class="tbl"><table class="rank"><tr>${t.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${t.table.rows.map(row => `<tr>${row.map((c, i) => i ? `<td>${esc(c)}</td>` : `<td><b>${esc(c)}</b></td>`).join('')}</tr>`).join('')}</table></div>`;
   if (t.activities) pre += vorgangslisteHTML(t.activities);
@@ -261,6 +269,22 @@ function taskHTML(t) {
     ${done ? '<button class="btn" id="nx">Weiter ▶</button>' : ''}
     ${t.lexikon ? `<button class="btn ghost small" id="lx">📖 Lexikon</button>` : ''}</div>
     ${done ? '' : '<p class="mute">Achtung: Jede Aufgabe kann euer Team nur einmal abgeben – besprecht euch vorher!</p>'}</div>`;
+}
+
+const euro2 = n => (+n).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' €';
+function konfigHTML(t, fixed) {
+  if (!fixed && (!state.konfig || state.konfig.task !== t.id)) state.konfig = { task: t.id, sel: {}, ev: null };
+  const sel = fixed || state.konfig.sel;
+  const ev = fixed ? null : state.konfig.ev;
+  const all = Object.fromEntries(t.cats.flatMap(c => c.parts).map(x => [x.id, x]));
+  const total = Object.values(sel).filter(Boolean).reduce((a, id) => a + (all[id] ? all[id].price : 0), 0);
+  return `<div class="tbl"><b>Auftrag: ${esc(t.order.title)}</b><p>${esc(t.order.story)}</p><b>Anforderungen:</b><ul>${t.order.reqs.map(x => `<li>${esc(x)}</li>`).join('')}<li>Budget höchstens ${euro2(t.order.budget)}</li></ul></div>
+    ${t.cats.map(c => { const cur = all[sel[c.id]]; return `<div class="match"><div><b>${c.icon} ${esc(c.name)}</b>${c.optional ? ' <span class="mute">(optional)</span>' : ''}</div>
+      <select data-slot="${c.id}" ${fixed ? 'disabled' : ''}><option value="">${c.optional ? '– keine –' : '– wählen –'}</option>${c.parts.map(x => `<option value="${x.id}" ${sel[c.id] === x.id ? 'selected' : ''}>${esc(x.name)} – ${euro2(x.price)}</option>`).join('')}</select>
+      ${cur ? `<div class="mute" style="font-size:13px">${esc(cur.spec)}</div>` : ''}</div>`; }).join('')}
+    <div class="konfsum ${total > t.order.budget ? 'over' : ''}">Summe: <b>${euro2(total)}</b> von ${euro2(t.order.budget)}</div>
+    ${ev ? `<div class="tbl"><b>Prüfung</b><ul>${ev.issues.map(i => `<li class="lvl-${i.lvl}">${i.lvl === 'err' ? '⛔' : i.lvl === 'warn' ? '⚠️' : 'ℹ️'} ${esc(i.text)}</li>`).join('') || '<li>✅ Keine Kompatibilitätsprobleme.</li>'}
+      ${ev.reqs.map(q => `<li>${q.ok ? '✅' : '❌'} ${esc(q.label)} <span class="mute">(${esc(q.detail)})</span></li>`).join('')}</ul></div>` : ''}`;
 }
 
 function vorgangslisteHTML(acts) {
@@ -296,6 +320,15 @@ function bindTask(t) {
     const n = app.querySelectorAll('.opt input:checked').length;
     if (n > t.pick) { inp.checked = false; inp.closest('.opt').classList.remove('sel'); showErr($('#msg'), new Error(`Nur ${t.pick} Fragen erlaubt – Mario hat keine Zeit!`)); } else $('#msg').innerHTML = '';
   }));
+  if (t.type === 'select' && !t.result) app.querySelectorAll('.opt input').forEach(inp => inp.addEventListener('change', () => { state.selectPick = { task: t.id, i: Number(inp.value) }; }));
+  if (t.type === 'konfig' && !t.result) {
+    app.querySelectorAll('[data-slot]').forEach(sl => sl.onchange = async () => {
+      state.konfig.sel[sl.dataset.slot] = sl.value; if (!sl.value) delete state.konfig.sel[sl.dataset.slot];
+      try { state.konfig.ev = await api('/konfig/check', { sel: state.konfig.sel, order: 'marios' }); } catch (e) { state.konfig.ev = null; }
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    });
+    if (!state.konfig.ev && Object.keys(state.konfig.sel).length) api('/konfig/check', { sel: state.konfig.sel }).then(ev => { state.konfig.ev = ev; const y = window.scrollY; render(); window.scrollTo(0, y); }).catch(() => {});
+  }
   if (t.type === 'order' && !t.result) {
     const L = state.order.list;
     app.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [L[i - 1], L[i]] = [L[i], L[i - 1]]; render(); });
@@ -312,6 +345,8 @@ function bindTask(t) {
     if (t.type === 'mc' || t.type === 'decision') { const c = [...app.querySelectorAll('.opt input:checked')].map(x => Number(x.value)); body.choice = t.multi ? c : c[0]; if (!c.length) return showErr($('#msg'), new Error('Bitte eine Antwort wählen.')); }
     if (t.type === 'interview') { body.choice = [...app.querySelectorAll('.opt input:checked')].map(x => Number(x.value)); if (body.choice.length !== t.pick) return showErr($('#msg'), new Error(`Bitte genau ${t.pick} Fragen wählen.`)); }
     if (t.type === 'order') body.order = state.order.list;
+    if (t.type === 'select') { const c = app.querySelector('.opt input:checked'); if (!c) return showErr($('#msg'), new Error('Bitte ein Gerät auswählen.')); body.choice = Number(c.value); }
+    if (t.type === 'konfig') body.sel = state.konfig.sel;
     if (t.type === 'match') { body.answers = [...app.querySelectorAll('.match select')].map(s => s.value); if (body.answers.some(a => !a)) return showErr($('#msg'), new Error('Bitte alles zuordnen.')); }
     if (t.type === 'number') body.value = $('#num').value;
     if (t.type === 'text') body.text = $('#txt').value;
@@ -320,7 +355,7 @@ function bindTask(t) {
     sub.disabled = true;
     try {
       const r = await api(`/episode/${state.ep.id}/answer/${t.id}`, body);
-      state.me.team = r.team; state.gantt = null; state.order = null;
+      state.me.team = r.team; state.gantt = null; state.order = null; state.konfig = null; state.selectPick = null;
       await reloadEpisode(); render();
     } catch (e) { sub.disabled = false; showErr($('#msg'), e); if (e.status === 400 && /schon abgegeben/.test(e.message)) { await reloadEpisode(); render(); } }
   };

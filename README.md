@@ -2,7 +2,7 @@
 
 Browsergame für FISI-Klassen zu Lernfeld 2, Kapitel 2.5–2.10. Schülerteams gründen IT-Firmen und konkurrieren in sechs Ausschreibungen um die Aufträge von Marios wachsender Pizzakette.
 
-Stand: Episode 1 (Kapitel 2.5) und Episode 2 (Kapitel 2.6) spielbar. Episoden 3–6 sind angekündigt.
+Stand: Episoden 1–3 (Kapitel 2.5–2.7) spielbar. Episoden 4–6 sind angekündigt.
 
 ## Starten mit Portainer
 
@@ -12,6 +12,14 @@ Stand: Episode 1 (Kapitel 2.5) und Episode 2 (Kapitel 2.6) spielbar. Episoden 3�
 4. Das Spiel läuft auf **Port 8095**, der Lehrerbereich unter `/admin`
 
 Die Daten liegen im Volume `kundenprojekt-data` (`/data/db.json`) und bleiben bei „Pull and redeploy“ erhalten.
+
+## Verknüpfung mit Mainboard 3D
+
+Geräte, Preise, Finanzierungswerte (Episode 3 ff.) und der Auftrag „PC für Marios Pizza“ kommen aus dem Katalog von **Mainboard 3D**
+(`MAINBOARD_URL`, Standard `https://mainboard-3d.walinski-it.de`, abgerufen über `/api/catalog`, alle 15 Minuten).
+Preise ändert man nur in Mainboard 3D (Lehrer-Ansicht → Konfigurator → Katalog). Ist Mainboard 3D nicht erreichbar, gilt die zuletzt geladene Kopie
+bzw. `vendor/catalog-fallback.json`. Wenn eine Firma eine Aufgabe öffnet, werden deren Preise für diese Firma eingefroren.
+Die Prüfregeln des Konfigurators liegen als Kopie in `vendor/konfig-rules.js` (aus `mainboard-3d/site/js/konfig-rules.js`).
 
 ## Lehrkräfte
 

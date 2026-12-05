@@ -1,5 +1,6 @@
 // Inhalte der Episoden. Lösungen bleiben auf dem Server.
 'use strict';
+const MB = require('./mainboard');
 
 const MARIO = 'Mario';
 const CHEFIN = 'Chefin eurer Firma';
@@ -425,12 +426,217 @@ const ep2 = {
   ]
 };
 
+
+// ===================================================================
+// Episode 3 – Kapitel 2.7 (Geräte und Preise live aus Mainboard 3D)
+// ===================================================================
+const eur = n => (Math.round(n * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+const dev = (id, fb) => MB.device(id) || { name: fb, price: 0 };
+
+const ep3 = {
+  id: 'ep3', nr: 3, kapitel: '2.7', ready: true, revenue: 3000,
+  title: 'Das Pflichtenheft',
+  teaser: 'Desktop, Laptop, Tablet oder Thin Client? Geräte aus dem Katalog auswählen und Finanzierung klären.',
+  intro: [
+    { who: 'Erzähler', text: 'Das Lastenheft ist fertig. Jetzt seid ihr dran: Im Pflichtenheft legt ihr fest, WOMIT ihr Marios Anforderungen erfüllt.' },
+    { who: CHEFIN, text: 'Unser Großhändler hat uns seinen aktuellen Katalog geschickt. Die Preise ändern sich ständig – schaut genau hin!' },
+    { who: MARIO, text: 'Und bitte: Ich bin Pizzabäcker, kein Millionär. Erklärt mir auch, ob ich kaufen, leasen oder mieten soll.' }
+  ],
+  outro: [
+    { who: MARIO, text: 'Jetzt weiß ich genau, was ich bekomme und was es kostet. Perfetto!' },
+    { who: 'Erzähler', text: 'Die dritte Filiale auf eurer Stadtkarte ist fertig.' }
+  ],
+  tasks: [
+    {
+      id: 'klassen', type: 'match', points: 5, lexikon: 'geraeteklassen',
+      title: 'Welches Gerät für welchen Zweck?',
+      scene: [{ who: CHEFIN, text: 'Bevor wir Modelle aussuchen: Welche Geräteklasse passt überhaupt?' }],
+      question: 'Ordnet jedem Einsatzzweck die passende Geräteklasse zu.',
+      categories: ['Desktop-PC', 'Workstation', 'Laptop', 'Tablet', 'Thin Client'],
+      items: [
+        { text: 'Kassenarbeitsplatz an der Theke: fester Platz, günstig, gut aufrüstbar.', answer: 'Desktop-PC' },
+        { text: 'Ein Architekt im Nachbarhaus zeichnet 3D-Pläne mit zertifizierter CAD-Software.', answer: 'Workstation' },
+        { text: 'Mario macht die Buchhaltung mal im Büro, mal zu Hause und beim Steuerberater.', answer: 'Laptop' },
+        { text: 'Aylin braucht im Auto ein leichtes Gerät mit Touchbedienung.', answer: 'Tablet' },
+        { text: 'Später sollen fünf Filialen gleiche Kassenplätze haben, die zentral auf einem Server laufen.', answer: 'Thin Client' }
+      ],
+      explain: 'Desktop-PC: stationär, günstig, aufrüstbar. Workstation: Hochleistung, zertifiziert, zuverlässig. Laptop: mobil mit Tastatur. Tablet: sehr mobil, Touch. Thin Client: schlankes Endgerät, Programme laufen zentral auf dem Server.'
+    },
+    {
+      id: 'workstation', type: 'mc', multi: true, points: 3, lexikon: 'geraeteklassen',
+      title: 'Was macht eine Workstation aus?',
+      scene: [{ who: CHEFIN, text: 'Der Architekt will auch ein Angebot. Was unterscheidet eine Workstation von einem normalen Desktop-PC?' }],
+      question: 'Welche Merkmale sind typisch für eine Workstation? (Mehrere Antworten)',
+      options: [
+        { text: 'Arbeitsspeicher mit Fehlerkorrektur (ECC-RAM)', correct: true },
+        { text: 'Profi-Grafikkarte mit zertifizierten Treibern für CAD-Programme (ISV-Zertifizierung)', correct: true },
+        { text: 'Komponenten für Dauerlast, z. B. Xeon- oder Threadripper-Prozessoren', correct: true },
+        { text: 'RGB-Beleuchtung im Gehäuse', feedback: 'Das ist ein Gaming-Merkmal und sagt nichts über die Eignung aus.' },
+        { text: 'Immer günstiger als ein Desktop-PC', feedback: 'Workstations sind wegen der Profi-Komponenten deutlich teurer.' }
+      ],
+      explain: 'Workstations sind auf Zuverlässigkeit und Rechenleistung ausgelegt: ECC-RAM, zertifizierte Hard- und Software, oft mehrere Prozessorkerne und viel Arbeitsspeicher.'
+    },
+    {
+      id: 'kassenpc', type: 'konfig', points: 10, lexikon: 'desktop', order: 'marios',
+      title: 'Den Kassen-PC zusammenstellen',
+      scene: [{ who: MARIO, text: 'Für die Theke will ich einen richtigen PC. Leise muss er sein, die Gäste sitzen direkt daneben!' }],
+      question: 'Stellt aus dem Katalog des Großhändlers den Kassen-PC zusammen. Alle Teile müssen zueinander passen, die Anforderungen erfüllt sein und das Budget darf nicht überschritten werden. Die Prüfung zeigt euch sofort Fehler an.'
+    },
+    {
+      id: 'laptop', type: 'select', points: 6, lexikon: 'mobilgeraete', live: true, cat: 'laptop', budget: 1000,
+      title: 'Ein Laptop für Mario',
+      scene: [{ who: MARIO, text: 'Für die Buchhaltung brauche ich einen Laptop. Er muss sich im Firmennetz anmelden, das Backoffice der Kasse läuft nur unter Windows. Und schleppen will ich nicht viel!' }],
+      question: 'Wählt aus dem Katalog den Laptop, der Marios Anforderungen am besten erfüllt.',
+      reqs: [
+        { label: 'Windows 11 Pro (Anmeldung im Firmennetz)', f: d => d.os === 'Windows 11 Pro', v: d => d.os },
+        { label: 'mind. 16 GB Arbeitsspeicher', f: d => d.ram >= 16, v: d => d.ram + ' GB' },
+        { label: 'mind. 512 GB SSD', f: d => d.ssd >= 512, v: d => d.ssd + ' GB' },
+        { label: 'höchstens 1,6 kg', f: d => d.kg <= 1.6, v: d => String(d.kg).replace('.', ',') + ' kg' },
+        { label: 'Akkulaufzeit mind. 8 Stunden', f: d => d.akku >= 8, v: d => d.akku + ' h' },
+        { label: 'mind. 3 Jahre Garantie (Geschäftsgerät)', f: d => d.garantie >= 3, v: d => d.garantie + ' Jahr(e)' },
+        { label: 'Preis höchstens 1.000 €', f: d => d.price <= 1000, v: d => eur(d.price) }
+      ]
+    },
+    {
+      id: 'tablet', type: 'select', points: 6, lexikon: 'mobilgeraete', live: true, cat: 'tablet',
+      title: 'Ein Tablet für Aylin',
+      scene: [{ who: AYLIN, text: 'Denkt an mein Interview: Akku, Sonne, Navi – und mir fällt das Ding bestimmt mal aus der Hand. Im Regen stehe ich auch oft.' }],
+      question: 'Wählt aus dem Katalog das Tablet, das Aylins Anforderungen aus dem Lastenheft am besten erfüllt.',
+      reqs: [
+        { label: 'Akkulaufzeit mind. 7 Stunden', f: d => d.akku >= 7, v: d => d.akku + ' h' },
+        { label: 'Display mind. 500 cd/m² (bei Sonne lesbar)', f: d => d.nits >= 500, v: d => d.nits + ' cd/m²' },
+        { label: 'Mobilfunk (LTE) für Navigation unterwegs', f: d => !!d.lte, v: d => d.lte ? 'LTE' : 'nur WLAN' },
+        { label: 'Schutz gegen Wasser mind. IP54', f: d => /IP[5-6][4-8]/.test(d.ip || ''), v: d => d.ip || 'kein Schutz' },
+        { label: 'robust (sturzfest)', f: d => !!d.robust, v: d => d.robust ? 'ja' : 'nein' },
+        { label: 'Preis höchstens 600 €', f: d => d.price <= 600, v: d => eur(d.price) }
+      ]
+    },
+    {
+      id: 'thinclient', type: 'mc', multi: true, points: 4, lexikon: 'thinclient',
+      title: 'Thin Clients für die Kette?',
+      scene: [{ who: MARIO, text: 'Mein Schwager sagt, für viele Filialen nimmt man Thin Clients. Was soll daran gut sein?' }],
+      question: 'Welche Aussagen über Thin Clients sind richtig? (Mehrere Antworten)',
+      options: [
+        { text: 'Updates und Programme werden zentral auf dem Server gepflegt.', correct: true },
+        { text: 'Sie sind meist lüfterlos, leise und brauchen wenig Strom.', correct: true },
+        { text: 'Die Daten liegen auf dem Server – ein gestohlenes Gerät verrät kaum etwas.', correct: true },
+        { text: 'Sie funktionieren auch ohne Netzwerk und Server ganz normal.', feedback: 'Ohne Verbindung zum Server kann ein Thin Client praktisch nichts.' },
+        { text: 'Es entstehen keine Serverkosten.', feedback: 'Der Terminalserver und seine Lizenzen kosten Geld (siehe Katalog).' },
+        { text: 'Sie eignen sich besonders für aufwendige 3D-Grafik.', feedback: 'Grafiklastige Arbeit braucht lokale Leistung (Workstation).' }
+      ],
+      explain: 'Thin Clients sind schlanke Endgeräte. Die Rechenleistung und die Daten liegen zentral auf einem Terminalserver. Vorteil: einfache Verwaltung, Sicherheit, wenig Strom. Nachteil: Abhängigkeit vom Netzwerk und Serverkosten.'
+    },
+    {
+      id: 'finanzarten', type: 'match', points: 5, lexikon: 'finanzierung',
+      title: 'Kaufen, mieten, leasen?',
+      scene: [{ who: MARIO, text: 'Meine Bank, der Großhändler und ein Vertreter erzählen mir alle was anderes. Was ist was?' }],
+      question: 'Ordnet jede Beschreibung der richtigen Beschaffungsart zu.',
+      categories: ['Kauf', 'Finanzierung (Kredit)', 'Miete', 'Leasing', 'DaaS'],
+      items: [
+        { text: 'Mario bezahlt sofort aus eigenem Geld und ist Eigentümer.', answer: 'Kauf' },
+        { text: 'Die Bank leiht Mario das Geld. Er zahlt es mit Zinsen zurück und ist Eigentümer der Geräte.', answer: 'Finanzierung (Kredit)' },
+        { text: 'Kurze, flexible Nutzung, jederzeit kündbar – z. B. Kassen für ein Stadtfest.', answer: 'Miete' },
+        { text: 'Feste Laufzeit und feste Rate. Der Geber bleibt Eigentümer, am Ende Rückgabe oder Kauf.', answer: 'Leasing' },
+        { text: 'Monatlicher Preis je Gerät inklusive Einrichtung, Wartung, Updates und Austausch.', answer: 'DaaS' }
+      ],
+      explain: 'Kauf und Kredit machen Mario zum Eigentümer. Bei Miete, Leasing und DaaS (Device as a Service) nutzt er die Geräte nur. DaaS enthält zusätzlich Service.'
+    },
+    {
+      id: 'leasingrate', type: 'number', points: 4, lexikon: 'finanzierung', unit: '€ pro Monat', live: true,
+      title: 'Die Leasingrate',
+      scene: [{ who: MARIO, text: 'Was würde ich denn pro Monat zahlen, wenn ich lease?' }],
+      hint: 'Leasingrate = Anschaffungswert × Leasingfaktor ÷ 100. Auf Cent runden.',
+      generate() {
+        const lap = dev('lap-e14', 'Laptop'), tab = dev('tab-active5', 'Tablet'), mon = dev('mon-kueche', 'Küchenmonitor');
+        const f = MB.finance(); const A = lap.price + 2 * tab.price + mon.price; const rate = Math.round(A * f.leasingFaktor) / 100;
+        return {
+          question: `Mario will diese Geräte leasen: 1 × ${lap.name} (${eur(lap.price)}), 2 × ${tab.name} (je ${eur(tab.price)}) und 1 × ${mon.name} (${eur(mon.price)}). Die Leasinggesellschaft rechnet mit einem Leasingfaktor von ${String(f.leasingFaktor).replace('.', ',')} % bei ${f.leasingMonate} Monaten Laufzeit. Wie hoch ist die monatliche Leasingrate?`,
+          answer: rate, tolerance: 0.05,
+          explain: `Anschaffungswert: ${eur(lap.price)} + 2 × ${eur(tab.price)} + ${eur(mon.price)} = ${eur(A)}. Rate = ${eur(A)} × ${String(f.leasingFaktor).replace('.', ',')} ÷ 100 = ${eur(rate)} pro Monat.`
+        };
+      }
+    },
+    {
+      id: 'leasingkosten', type: 'number', points: 4, lexikon: 'finanzierung', unit: '€', live: true,
+      title: 'Was kostet Leasing mehr?',
+      scene: [{ who: MARIO, text: 'Und wie viel zahle ich am Ende drauf im Vergleich zum Kauf?' }],
+      hint: 'Leasingkosten gesamt = Rate × Laufzeit. Mehrkosten = Leasingkosten gesamt − Kaufpreis.',
+      generate() {
+        const lap = dev('lap-e14', 'Laptop'), tab = dev('tab-active5', 'Tablet'), mon = dev('mon-kueche', 'Küchenmonitor');
+        const f = MB.finance(); const A = lap.price + 2 * tab.price + mon.price; const rate = Math.round(A * f.leasingFaktor) / 100;
+        const total = Math.round(rate * f.leasingMonate * 100) / 100; const mehr = Math.round((total - A) * 100) / 100;
+        return {
+          question: `Gleiche Geräte wie in der Aufgabe davor: Anschaffungswert ${eur(A)}, Leasingfaktor ${String(f.leasingFaktor).replace('.', ',')} %, Laufzeit ${f.leasingMonate} Monate. Wie viel Euro kostet das Leasing über die ganze Laufzeit mehr als ein Kauf?`,
+          answer: mehr, tolerance: 1,
+          explain: `Rate ${eur(rate)} × ${f.leasingMonate} Monate = ${eur(total)}. Mehrkosten: ${eur(total)} − ${eur(A)} = ${eur(mehr)}. Dafür bleibt Marios Geld im Betrieb (Liquidität) und die Raten sind als Betriebsausgaben planbar.`
+        };
+      }
+    },
+    {
+      id: 'empfehlung', type: 'decision', points: 5, lexikon: 'finanzierung',
+      title: 'Eure Empfehlung',
+      scene: [{ who: MARIO, text: 'Also: Ich habe wenig Erspartes, will jeden Monat wissen, was es kostet, in drei Jahren neue Technik – und ich habe keine Lust, mich um Updates und Reparaturen zu kümmern. Einen IT-Mitarbeiter habe ich auch nicht.' }],
+      question: 'Welche Beschaffungsart empfehlt ihr Mario?',
+      options: [
+        { text: 'Kauf aus eigenen Mitteln', score: 0.2, effects: { zufriedenheit: -4 }, feedback: 'Mario hat kaum Erspartes – der Kauf würde seine Liquidität aufbrauchen.' },
+        { text: 'Bankkredit und Kauf', score: 0.4, feedback: 'Möglich, aber Mario muss sich weiter selbst um Service kümmern und trägt das Risiko veralteter Technik.' },
+        { text: 'Miete', score: 0.3, feedback: 'Miete ist für kurze Zeiträume gedacht und auf drei Jahre meist am teuersten.' },
+        { text: 'Leasing über 36 Monate', score: 0.8, effects: { zufriedenheit: 2 }, feedback: 'Gut: planbare Raten, Austausch nach 36 Monaten. Updates und Reparaturen bleiben aber an Mario hängen.' },
+        { text: 'Device as a Service (DaaS)', score: 1, effects: { zufriedenheit: 6 }, feedback: 'Passt perfekt: fester Monatspreis je Gerät, Service inklusive, Austausch nach Laufzeitende – ideal ohne eigenen IT-Mitarbeiter.' }
+      ],
+      explain: 'Entscheidend sind Liquidität, Planbarkeit, Nutzungsdauer und Servicebedarf. Ohne eigene IT ist ein Rundum-Paket (DaaS) oft die wirtschaftlich und organisatorisch beste Lösung.'
+    },
+    {
+      id: 'pflichtenheft', type: 'text', points: 12, lexikon: 'lastenheft', minWords: 60, maxWords: 260,
+      title: 'Auszug aus eurem Pflichtenheft',
+      scene: [{ who: CHEFIN, text: 'Jetzt schreiben wir es ordentlich auf. Mario soll sehen, wie wir jede seiner Anforderungen erfüllen.' }],
+      question: 'Schreibt einen Pflichtenheft-Auszug zu drei Lastenheft-Anforderungen: (1) Küchenbildschirm aus 2 m lesbar und spritzwassergeschützt, (2) Fahrer-Gerät mit mind. 7 h Akku, bei Sonne lesbar, (3) leiser Kassen-PC. Nennt jeweils das Gerät aus dem Katalog (WOMIT), wie es die Anforderung erfüllt (WIE, mit Werten) und den Preis.',
+      checklist: [
+        'Alle drei Anforderungen werden behandelt.',
+        'Zu jeder Anforderung wird ein konkretes Gerät aus dem Katalog genannt.',
+        'Es wird mit technischen Werten begründet, wie die Anforderung erfüllt wird (z. B. IP54, cd/m², Stunden, dB).',
+        'Die Preise werden genannt und stimmen mit dem Katalog überein.',
+        'Die Gliederung ist klar (Anforderung → Lösung → Begründung).',
+        'Fachsprache ist richtig verwendet, der Text ist weitgehend fehlerfrei.'
+      ],
+      sample: 'Beispiel: (1) Küchenbildschirm: Elo 2203LM 22 Zoll Touchmonitor. Die Front ist nach IP54 gegen Spritzwasser geschützt, 22 Zoll Full HD sind aus 2 m gut lesbar, Bedienung per Touch auch mit Handschuh. (2) Fahrer-Gerät: Samsung Galaxy Tab Active5 – Akku 13 h und wechselbar, 600 cd/m², LTE, IP68 und sturzfest. (3) Kassen-PC: im Konfigurator zusammengestellt mit gedämmtem Gehäuse und Kühler unter 25 dB(A). Preise laut Katalog.'
+    },
+    {
+      id: 'ereignis3', type: 'decision', points: 6, lexikon: 'mobilgeraete',
+      title: 'Ereignis!',
+      variants: [
+        {
+          scene: [{ who: MARIO, text: 'Schaut mal, im Elektromarkt gibt es einen Laptop für 399 Euro! Warum soll ich eurem teuren nehmen?' }],
+          question: 'Wie antwortet ihr Mario?',
+          options: [
+            { text: '„Dann nehmen Sie halt den.“', score: 0, effects: { zufriedenheit: -6 }, feedback: 'Ihr gebt die Beratung auf – und Mario merkt später, dass der Laptop nicht passt.' },
+            { text: 'Sachlich vergleichen: Windows Home statt Pro (keine Anmeldung im Firmennetz), 1 Jahr statt 3 Jahre Garantie, kein Vor-Ort-Service, schwerer und kürzere Akkulaufzeit.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Genau: Ihr zeigt anhand der Anforderungen, warum ein Geschäftsgerät auf Dauer günstiger ist.' },
+            { text: 'Den Preis eures Angebots ohne Begründung auf 399 € senken.', score: 0.2, effects: { kasse: -400 }, feedback: 'Ihr verliert Geld – und das Gerät erfüllt trotzdem die Anforderungen nicht besser.' },
+            { text: 'Sagen, dass Elektromärkte grundsätzlich schlechte Ware verkaufen.', score: 0.1, effects: { zufriedenheit: -3 }, feedback: 'Pauschales Schlechtreden wirkt unprofessionell.' }
+          ]
+        },
+        {
+          scene: [{ who: 'Großhändler', text: 'Achtung: Die Speicherpreise steigen nächste Woche um 40 %. Unser Angebot gilt nur noch bis Freitag!' }],
+          question: 'Was macht ihr?',
+          options: [
+            { text: 'Sofort alles bestellen, Mario erfährt es später.', score: 0.3, effects: { zufriedenheit: -4 }, feedback: 'Schnell, aber ohne Auftrag und Freigabe des Kunden riskant.' },
+            { text: 'Mario sofort informieren, Varianten zeigen (z. B. jetzt bestellen oder kleinerer Speicher) und seine Freigabe einholen.', score: 1, effects: { zufriedenheit: 5 }, feedback: 'Richtig: Transparenz und eine schnelle Entscheidung des Kunden.' },
+            { text: 'Abwarten, vielleicht sinken die Preise wieder.', score: 0, effects: { kasse: -300, tage: 3 }, feedback: 'Spekulieren auf Kosten des Kunden geht meist schief.' },
+            { text: 'Die Preissteigerung still auf Marios Rechnung aufschlagen.', score: 0, effects: { zufriedenheit: -12 }, feedback: 'Heimliche Preiserhöhungen zerstören Vertrauen.' }
+          ]
+        }
+      ],
+      explain: 'Bei Abweichungen vom Plan gilt immer: Kunden informieren, Alternativen mit Folgen zeigen, Entscheidung dokumentieren.'
+    }
+  ]
+};
+
 const soon = (id, nr, kapitel, title, teaser) => ({ id, nr, kapitel, title, teaser, ready: false, revenue: 0, tasks: [] });
 
 const EPISODES = [
   ep1,
   ep2,
-  soon('ep3', 3, '2.7', 'Das Pflichtenheft', 'Desktop, Laptop, Tablet oder Thin Client? Kaufen, mieten, leasen oder DaaS?'),
+  ep3,
   soon('ep4', 4, '2.8', 'Das Angebot', 'Kalkuliert euer Angebot – mit Stundensatz, TCO und Amortisation. Mario vergibt den Auftrag!'),
   soon('ep5', 5, '2.9', 'Einkauf beim Großhändler', 'Drei Lieferanten, drei Angebote: Angebotsvergleich, Nutzwertanalyse und AGB-Fallen.'),
   soon('ep6', 6, '2.10', 'Lieferung und Übergabe', 'Aufbau mit Arbeitsschutz, Risikoanalyse, Entsorgung der Altgeräte und Übergabe.')
@@ -623,6 +829,63 @@ const LEXIKON = {
       { h: 'Scope Creep', text: 'Wenn der Umfang ohne Kontrolle immer weiter wächst, laufen Zeit und Budget aus dem Ruder. Gegenmittel: jede Änderung über den Änderungsantrag.' },
       { h: 'Konflikte zwischen Stakeholdern', text: 'Unterschiedliche Wünsche (Nutzer vs. Auftraggeber) sachlich klären: Anforderung messbar machen, Alternativen mit Kosten zeigen, der Auftraggeber entscheidet.' }
     ]
+  },
+  // ---------------- Episode 3 ----------------
+  geraeteklassen: {
+    title: 'Geräteklassen: Desktop, Workstation, Laptop, Tablet, Thin Client', kapitel: '2.7',
+    kurz: 'Welche Geräteklasse passt, ergibt sich aus dem Einsatzort, der benötigten Leistung und der Mobilität.',
+    abschnitte: [
+      { h: 'Desktop-PC', text: 'Stationärer Arbeitsplatz. Günstiges Preis-Leistungs-Verhältnis, gut aufrüstbar und reparierbar, viele Anschlüsse. Bauformen: Tower, Small-Form-Factor, Mini-PC, All-in-One.' },
+      { h: 'Workstation', liste: ['Hochleistungs-PC für CAD, 3D, Simulation, Videoschnitt, Datenanalyse', 'ECC-Arbeitsspeicher (erkennt und korrigiert Speicherfehler)', 'Profi-Grafikkarte mit zertifizierten Treibern (ISV-Zertifizierung)', 'Prozessoren für Dauerlast (Xeon, Threadripper), viel RAM', 'deutlich teurer, längerer Herstellersupport'] },
+      { h: 'Laptop (Notebook)', text: 'Mobiler Arbeitsplatz mit Tastatur und Akku. Bei Geschäftsgeräten wichtig: Windows Pro, robuste Verarbeitung, lange Garantie mit Vor-Ort-Service, Dockingstation.' },
+      { h: 'Tablet', text: 'Sehr mobil, Touchbedienung, oft mit LTE/5G. Für Datenerfassung unterwegs, Kassen, Lager. Robuste Tablets (rugged) halten Stürze, Staub und Wasser aus.' },
+      { h: 'Thin Client', text: 'Schlankes Endgerät ohne eigene Rechenlast. Programme und Daten liegen auf einem Terminalserver oder in der Cloud (Virtual Desktop).' }
+    ],
+    merke: 'Erst die Anforderungen, dann die Geräteklasse, dann das Modell.'
+  },
+  desktop: {
+    title: 'Einen Desktop-PC zusammenstellen', kapitel: '2.7.1',
+    kurz: 'Bei der Zusammenstellung muss jedes Teil zu den anderen passen – und die Anforderungen des Kunden müssen erfüllt sein.',
+    abschnitte: [
+      { h: 'Kompatibilität prüfen', liste: ['CPU und Mainboard: gleicher Sockel (z. B. LGA1700 oder AM5)', 'RAM: Typ muss zum Mainboard passen (DDR4 oder DDR5), möglichst 2 Module (Dual-Channel)', 'CPU ohne Grafik („F“-Modell) braucht eine Grafikkarte', 'Kühler: Halterung für den Sockel, genug Kühlleistung (W), passt in die Gehäusehöhe', 'Mainboard-Formfaktor (ATX, mATX) muss ins Gehäuse passen', 'Netzteil: Höchstlast plus ca. 30 % Reserve'] },
+      { h: 'Anforderungen eines Kassen-PCs', liste: ['leise: Kühler ≤ 25 dB(A) und gedämmtes Gehäuse', 'genug Bildausgänge für Kasse und Küchen- bzw. Kundendisplay', 'zuverlässige NVMe-SSD mit Platz für Daten und Sicherungen', '16 GB RAM für Kasse, Browser und Bestellportal'] },
+      { h: 'Wirtschaftlichkeit', text: 'Nicht das stärkste, sondern das passende Gerät wählen. Überdimensionierte Teile kosten Geld und Strom.' }
+    ],
+    merke: 'Der Konfigurator prüft wie Mainboard 3D: Sockel, Speicher, Kühler, Gehäuse, Netzteil und Budget.'
+  },
+  mobilgeraete: {
+    title: 'Laptops und Tablets auswählen', kapitel: '2.7.2',
+    kurz: 'Bei mobilen Geräten zählen neben der Leistung vor allem Akku, Gewicht, Display, Robustheit, Betriebssystem und Service.',
+    abschnitte: [
+      { h: 'Auswahlkriterien', liste: ['Akkulaufzeit (realistische Herstellerangabe, besser mit Reserve)', 'Gewicht und Displaygröße', 'Helligkeit in cd/m² (Nits): ab ca. 500 cd/m² im Freien lesbar', 'Mobilfunk (LTE/5G) für Arbeit ohne WLAN', 'Robustheit: Schutzart (IP), Sturztests (MIL-STD-810H)', 'Betriebssystem: Windows Pro für Domäne/Firmennetz, Home nur privat', 'Garantie und Service (z. B. 3 Jahre Vor-Ort)'] },
+      { h: 'Schutzarten (IP-Code, DIN EN 60529)', liste: ['1. Ziffer = Schutz gegen Fremdkörper/Staub (0–6), 2. Ziffer = Schutz gegen Wasser (0–9)', 'IP52: begrenzt staubgeschützt, Schutz gegen schräg fallendes Tropfwasser', 'IP54: staubgeschützt, Schutz gegen Spritzwasser', 'IP65: staubdicht, Schutz gegen Strahlwasser', 'IP68: staubdicht, Schutz bei dauerndem Untertauchen'] },
+      { h: 'Consumer- oder Business-Gerät?', text: 'Consumer-Geräte sind günstiger, haben aber oft Windows Home, kurze Garantie und schnell wechselnde Modelle. Business-Geräte sind länger lieferbar, besser wartbar und haben Service-Optionen. Über die Nutzungsdauer gerechnet sind sie oft günstiger.' }
+    ],
+    merke: 'Eine Anforderung nicht erfüllt = Gerät ungeeignet, egal wie günstig.'
+  },
+  thinclient: {
+    title: 'Thin Clients und Terminalserver', kapitel: '2.7.3',
+    kurz: 'Ein Thin Client zeigt nur Bild, Ton und Eingaben an. Gerechnet wird auf einem zentralen Server.',
+    abschnitte: [
+      { h: 'So funktioniert es', text: 'Der Thin Client verbindet sich per Netzwerk (z. B. RDP, Citrix) mit einem Terminalserver oder einer virtuellen Desktop-Umgebung (VDI). Programme laufen dort, die Daten bleiben im Rechenzentrum.' },
+      { h: 'Vorteile', liste: ['zentrale Verwaltung: Updates und Software nur einmal am Server', 'hohe Datensicherheit, Diebstahl des Geräts unkritisch', 'lüfterlos, leise, wenig Strom (ca. 5–15 W)', 'lange Nutzungsdauer, schneller Austausch bei Defekt'] },
+      { h: 'Nachteile', liste: ['ohne Netzwerk/Server keine Arbeit möglich', 'Kosten für Server, Lizenzen (CAL, RDS) und Administration', 'ungeeignet für grafikintensive Anwendungen'] },
+      { h: 'Fat Client / Zero Client', text: 'Fat Client = normaler PC mit lokaler Rechenleistung. Zero Client = noch schlanker als ein Thin Client, ohne eigenes Betriebssystem.' }
+    ],
+    merke: 'Viele gleiche Arbeitsplätze + gutes Netzwerk = Thin Clients prüfen.'
+  },
+  finanzierung: {
+    title: 'Kauf, Kredit, Miete, Leasing und DaaS', kapitel: '2.7.4',
+    kurz: 'IT muss nicht gekauft werden. Je nach Liquidität, Laufzeit und Servicebedarf passt eine andere Beschaffungsart.',
+    abschnitte: [
+      { h: 'Kauf', text: 'Sofortige Zahlung, Eigentum. Günstigste Variante über die Nutzungsdauer, bindet aber Kapital. Abschreibung über die Nutzungsdauer (Computer: 1 Jahr).' },
+      { h: 'Finanzierung (Kredit)', text: 'Bank leiht das Geld, Rückzahlung mit Zinsen. Kunde wird Eigentümer. Mehrkosten durch Zinsen.' },
+      { h: 'Miete', text: 'Kurzfristige, flexible Nutzung, meist kündbar. Vermieter ist Eigentümer und für die Instandhaltung zuständig. Auf lange Sicht teuer.' },
+      { h: 'Leasing', liste: ['Leasinggeber kauft die Geräte und überlässt sie gegen feste Raten', 'feste Grundmietzeit (z. B. 36 Monate), meist nicht kündbar', 'Leasingrate = Anschaffungswert × Leasingfaktor ÷ 100', 'Raten sind Betriebsausgaben, Liquidität bleibt erhalten', 'am Ende: Rückgabe, Verlängerung oder Kauf'] },
+      { h: 'DaaS (Device as a Service)', text: 'Monatlicher Preis je Gerät inklusive Beschaffung, Einrichtung, Wartung, Updates, Reparatur und Austausch. Ideal für Betriebe ohne eigene IT-Abteilung.' }
+    ],
+    beispiel: 'Anschaffungswert 2.500 €, Leasingfaktor 2,9 % → Rate 72,50 € pro Monat. Über 36 Monate: 2.610 €, also 110 € Mehrkosten gegenüber dem Kauf.',
+    merke: 'Kauf = günstig, aber Kapital weg · Leasing/DaaS = planbar, aber Mehrkosten.'
   }
 };
 

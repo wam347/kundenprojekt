@@ -123,3 +123,10 @@ table.vl th:nth-child(1), table.vl td:nth-child(1) { width: 26px; }
 table.vl th:nth-child(3), table.vl td:nth-child(3) { width: 38px; text-align: center; }
 table.vl th:nth-child(4), table.vl td:nth-child(4), table.vl th:nth-child(5), table.vl td:nth-child(5) { width: 70px; }
 table.vl th { font-size: 10px; }
+.opt.dev { align-items: flex-start; }
+.opt .price { color: var(--yellow); white-space: nowrap; }
+table.facts { width: 100%; font-size: 12px; margin-top: 6px; border-collapse: collapse; }
+table.facts td { padding: 2px 4px; border-bottom: 1px solid #2a2f5a; } table.facts td:last-child { text-align: right; }
+.konfsum { background: var(--green); color: #101225; padding: 8px 10px; border: var(--px) solid #0d0f22; margin: 8px 0; font-size: 18px; }
+.konfsum.over { background: var(--red); color: var(--ink); }
+li.lvl-err { color: #ff8a95; } li.lvl-warn { color: var(--yellow); }

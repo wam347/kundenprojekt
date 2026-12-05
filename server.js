@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { EPISODES, LEXIKON } = require('./episodes');
+const MB = require('./mainboard');
+const RULES = require('./vendor/konfig-rules');
 
 const PORT = process.env.PORT || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -106,7 +108,19 @@ function taskFor(team, ep, task) {
   const seed = seedOf(team.id + ':' + ep.id + ':' + task.id);
   let t = task;
   if (task.variants) { const v = task.variants[seed % task.variants.length]; t = Object.assign({}, task, v, { variants: undefined }); }
-  if (task.generate) t = Object.assign({}, task, task.generate(seed));
+  if (task.live) {
+    // Preise aus dem Katalog beim ersten Öffnen einfrieren, damit sich die Aufgabe für das Team nicht mehr ändert
+    team.frozen = team.frozen || {};
+    const key = ep.id + ':' + task.id;
+    if (!team.frozen[key]) {
+      let g = {};
+      if (task.generate) g = task.generate(seed);
+      if (task.type === 'select') g.options = MB.devicesOf(task.cat).map(d => Object.assign({}, d));
+      g.catalogVersion = MB.status().version; g.frozenAt = Date.now();
+      team.frozen[key] = g; save();
+    }
+    t = Object.assign({}, task, team.frozen[key]);
+  } else if (task.generate) t = Object.assign({}, task, task.generate(seed));
   if (t.type === 'order') {
     // gemischte Reihenfolge je Team, nie schon richtig sortiert
     const idx = t.steps.map((_, i) => i); let r = seed || 1;
@@ -128,6 +142,16 @@ function publicTask(t) {
   if (t.type === 'order') { p.steps = t.shuffled.map(i => t.steps[i]); }
   if (t.type === 'match') { p.categories = t.categories; p.items = t.items.map(i => i.text); }
   if (t.type === 'number') { p.unit = t.unit; p.hint = t.hint; }
+  if (t.type === 'select') {
+    p.reqs = t.reqs.map(r => r.label);
+    p.options = t.options.map(o => ({ id: o.id, name: o.name, desc: o.desc, price: o.price, facts: t.reqs.map(r => r.v(o)) }));
+  }
+  if (t.type === 'konfig') {
+    const cat = MB.catalog(); const order = MB.order(t.order) || { title: 'Kassen-PC', story: '', budget: 900, reqs: [] };
+    p.order = { title: order.title, story: order.story, budget: order.budget, reqs: (order.reqs || []).map(RULES.reqLabel) };
+    p.cats = cat.cats.map(c => ({ id: c.id, name: c.name, icon: c.icon, optional: !!c.optional || c.id === 'ssd2' || c.id === 'gpu',
+      parts: cat.parts.filter(x => (x.cat === c.id || (c.from && x.cat === c.from)) && x.active !== false).map(x => ({ id: x.id, name: x.name, price: x.price, spec: RULES.specLine(x) })) }));
+  }
   if (t.type === 'text') { p.minWords = t.minWords; p.maxWords = t.maxWords; p.checklist = t.checklist; }
   return p;
 }
@@ -179,6 +203,26 @@ function evaluate(t, payload) {
     if (!isFinite(v)) throw new Error('Bitte eine Zahl eingeben.');
     const ok = Math.abs(v - t.answer) <= (t.tolerance || 0);
     return { ratio: ok ? 1 : 0, feedback: t.explain || '', solution: [`${String(t.answer).replace('.', ',')} ${t.unit || ''}`.trim()] };
+  }
+  if (t.type === 'select') {
+    const i = Number(payload.choice); const o = t.options[i];
+    if (!o) throw new Error('Bitte ein Gerät auswählen.');
+    const met = d => t.reqs.filter(r => r.f(d)).length;
+    const best = Math.max(...t.options.map(met));
+    const lines = t.reqs.map(r => `${r.f(o) ? '✓' : '✗'} ${r.label} (${r.v(o)})`);
+    const bestOpts = t.options.filter(d => met(d) === best);
+    return { ratio: best ? met(o) / best : 0, feedback: `Euer Gerät ${o.name} erfüllt ${met(o)} von ${t.reqs.length} Anforderungen: ` + lines.join(' · '), solution: bestOpts.map(d => `${d.name} (${t.reqs.filter(r => r.f(d)).length}/${t.reqs.length} Anforderungen, ${d.price.toLocaleString('de-DE')} €)`) };
+  }
+  if (t.type === 'konfig') {
+    const sel = {}; for (const k of RULES.SLOTS) if (payload.sel && typeof payload.sel[k] === 'string' && payload.sel[k]) sel[k] = payload.sel[k].slice(0, 60);
+    const cat = MB.catalog(); const order = MB.order(t.order);
+    const ev = RULES.evaluate(cat, sel, order); const sc = RULES.autoScore(ev);
+    if (!ev.complete) throw new Error('Bitte alle Pflicht-Komponenten auswählen.');
+    const errs = ev.issues.filter(i => i.lvl === 'err').map(i => i.text);
+    const P = RULES.partMap(cat);
+    return { ratio: sc.pts / sc.max, extra: { total: ev.total, parts: RULES.SLOTS.filter(k => sel[k]).map(k => `${P[sel[k]].name} (${P[sel[k]].price} €)`) },
+      feedback: `Gesamtpreis ${ev.total.toLocaleString('de-DE')} € (Budget ${order ? order.budget.toLocaleString('de-DE') : '?'} €). ${errs.length ? 'Fehler: ' + errs.join(' ') : 'Keine Kompatibilitätsfehler.'} Anforderungen: ${ev.reqs.map(r => (r.ok ? '✓ ' : '✗ ') + r.label + ' (' + r.detail + ')').join(' · ')}. Bewertung wie im Konfigurator von Mainboard 3D: vollständig 2, fehlerfrei 3, Budget 2, Anforderungen 3 Punkte = ${sc.pts}/${sc.max}.`,
+      solution: [] };
   }
   if (t.type === 'gantt') {
     const starts = payload.starts || {};
@@ -344,6 +388,8 @@ function describeAnswer(t, a) {
     if (t.type === 'number') return [`${p.value} ${t.unit || ''}`];
     if (t.type === 'gantt') return t.activities.map(x => `${x.id}: Tag ${p.starts[x.id]}–${p.starts[x.id] + x.dur - 1}`);
     if (t.type === 'text') return [];
+    if (t.type === 'select') { const o = t.options[p.choice]; return o ? [`${o.name} – ${o.price} €`] : []; }
+    if (t.type === 'konfig') return (a.extra && a.extra.parts || []).concat(a.extra ? [`Summe: ${a.extra.total} €`] : []);
   } catch (e) { /* ignorieren */ }
   return [JSON.stringify(p)];
 }
@@ -385,6 +431,8 @@ async function teacherApi(req, res, p, m) {
     Object.assign(me, hashPw(String(b.new))); save();
     return send(res, 200, { ok: true });
   }
+  if (p === '/t/katalog' && m === 'GET') return send(res, 200, MB.status());
+  if (p === '/t/katalog/refresh' && m === 'POST') { await MB.refresh(); return send(res, 200, MB.status()); }
   if (p === '/t/teachers' && m === 'GET') return send(res, 200, db.teachers.map(t => ({ id: t.id, name: t.name, login: me.admin ? t.login : undefined, admin: !!t.admin, classes: db.classes.filter(c => c.ownerId === t.id).length })));
   if (p === '/t/teachers' && m === 'POST') {
     if (!me.admin) return send(res, 403, { error: 'Nur Administratoren legen Lehrkräfte an.' });
@@ -567,6 +615,13 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === '/ranking') return send(res, 200, ranking(user.classId));
+  if (p === '/katalog') { const st = MB.status(); return send(res, 200, { source: st.source, version: st.version, at: st.at }); }
+  if (p === '/konfig/check' && m === 'POST') {
+    const b = await readBody(req); const sel = {};
+    for (const k of RULES.SLOTS) if (b.sel && typeof b.sel[k] === 'string' && b.sel[k]) sel[k] = b.sel[k].slice(0, 60);
+    const ev = RULES.evaluate(MB.catalog(), sel, MB.order(String(b.order || 'marios')));
+    return send(res, 200, { total: ev.total, issues: ev.issues, reqs: ev.reqs, complete: ev.complete, budgetOk: ev.budgetOk, ok: ev.ok, score: RULES.autoScore(ev) });
+  }
 
   if (!team) return send(res, 400, { error: 'Bitte zuerst ein Team gründen oder beitreten.' });
 

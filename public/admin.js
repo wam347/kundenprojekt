@@ -61,6 +61,7 @@ async function renderClasses() {
   app.innerHTML = header() + `
     <div class="box"><h2>Neue Klasse anlegen</h2><div class="row"><div class="grow"><label>Bezeichnung</label><input id="cn" placeholder="z. B. FISI11a"></div><div class="grow"><label>Schuljahr</label><input id="cy" value="${y}/${y + 1}"></div></div>
     <div id="m"></div><button class="btn" id="ad">Anlegen</button><p class="mute">Gibt es die Klasse im Schuljahr schon, lass dich von der anlegenden Lehrkraft als berechtigte Lehrkraft eintragen.</p></div>
+    <div class="box" id="kat"><span class="mute">Katalog wird geprüft …</span></div>
     <h2>Meine Klassen</h2>
     ${list.length ? list.map(c => `<div class="box"><div class="row"><div class="grow"><h2>${esc(c.name)} <span class="mute">${esc(c.year)}</span></h2>
       <div>Klassencode: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></div>
@@ -69,6 +70,11 @@ async function renderClasses() {
   bindHeader();
   $('#ad').onclick = async () => { try { await api('/classes', { name: $('#cn').value, year: $('#cy').value }); render(); } catch (e) { err($('#m'), e); } };
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go('class', { classId: b.dataset.c, tab: 'matrix' }));
+  const showKat = k => { $('#kat').innerHTML = `<div class="row"><div class="grow"><b>Gerätekatalog und Preise</b> <span class="mute">(gepflegt in Mainboard 3D → Lehrer-Ansicht → Konfigurator → Katalog)</span><br>
+    Quelle: <b>${esc(k.source)}</b> · Stand ${esc(k.version || '?')}${k.at ? ' · geladen ' + new Date(k.at).toLocaleString('de-DE') : ''}${k.error ? `<br><span style="color:var(--orange)">Letzter Abruf fehlgeschlagen: ${esc(k.error)} – es gilt die zuletzt geladene Kopie.</span>` : ''}<br><span class="mute">${esc(k.url)}</span></div>
+    <button class="btn small alt" id="katR">Jetzt neu laden</button></div><p class="mute">Neue Preise gelten für Aufgaben, die eine Firma noch nicht geöffnet hat. Bereits geöffnete Rechenaufgaben behalten ihre Zahlen.</p>`;
+    $('#katR').onclick = () => act(async () => showKat(await api('/katalog/refresh', {}))); };
+  api('/katalog').then(showKat).catch(() => {});
 }
 
 // ---------- Lehrkräfte ----------
