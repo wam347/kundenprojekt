@@ -1,0 +1,8 @@
+{
+  "name": "kundenprojekt",
+  "version": "0.1.0",
+  "description": "Lernspiel Marios Pizzakette – LF2 Kapitel 2.5–2.10",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "license": "UNLICENSED"
+}

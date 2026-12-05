@@ -1,0 +1,14 @@
+services:
+  kundenprojekt:
+    build: .
+    container_name: kundenprojekt
+    restart: unless-stopped
+    ports:
+      - "8095:8080"
+    environment:
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-bitte-aendern}
+      - TZ=Europe/Berlin
+    volumes:
+      - kundenprojekt-data:/data
+volumes:
+  kundenprojekt-data:
