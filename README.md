@@ -1,4 +1,4 @@
-# Kundenprojekt – Marios Pizzakette
+# Projekt Mario – Kundenprojekt Marios Pizzakette
 
 Browsergame für FISI-Klassen zu Lernfeld 2, Kapitel 2.5–2.10. Schülerteams gründen IT-Firmen und konkurrieren in sechs Ausschreibungen um die Aufträge von Marios wachsender Pizzakette.
 

@@ -99,7 +99,7 @@ function render() {
 
 function renderAuth(mode = 'login') {
   app.innerHTML = `
-    <h1>🍕 Kundenprojekt</h1>
+    <h1>🍕 Projekt Mario</h1>
     <p class="mute">Marios Pizzakette braucht IT. Gründet eure IT-Firma und gewinnt die Ausschreibungen!</p>
     <div class="box">
       <div class="tabs"><button class="btn ${mode === 'login' ? '' : 'off'}" id="tl">Anmelden</button><button class="btn ${mode === 'reg' ? '' : 'off'}" id="tr">Registrieren</button></div>

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Urkunde – Kundenprojekt Marios Pizzakette</title>
+<title>Urkunde – Projekt Mario</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
   @page { size: A4 portrait; margin: 0; }
@@ -63,14 +64,14 @@ function card(u) {
   return `<section class="page"><div class="frame"></div><div class="inner">
     <canvas data-color="${esc(u.color)}"></canvas>
     <h1>Urkunde</h1>
-    <p class="sub">Kundenprojekt „Marios Pizzakette“ · Lernfeld 2, Kapitel 2.5–2.10</p>
+    <p class="sub">Projekt Mario „Marios Pizzakette“ · Lernfeld 2, Kapitel 2.5–2.10</p>
     <p>Die IT-Firma</p>
     <div class="firma">${esc(u.team)}</div>
     <div class="members">${esc(u.members.join(' · '))}<br>${esc(u.klasse)}</div>
     <div class="titel ${winner ? '' : 'partner'}">${winner ? '★ Stamm-IT-Partner von Marios Pizzakette ★' : u.complete ? 'Zertifizierter IT-Partner' : 'Projektteilnahme'}</div>
     <p class="text">${winner ? `hat sich in allen Ausschreibungen als beste IT-Firma der Klasse durchgesetzt und Marios Pizzakette von der ersten Anfrage bis zur Übergabe hervorragend betreut.`
       : u.complete ? `hat Marios Pizzakette von der Anfrage über Anforderungsanalyse, Pflichtenheft, Angebot und Einkauf bis zur Übergabe erfolgreich betreut und belegt Platz ${u.platz} von ${u.teams}.`
-      : `hat am Kundenprojekt teilgenommen und ${u.filialen - 1} von 6 Episoden abgeschlossen.`}</p>
+      : `hat am Projekt Mario teilgenommen und ${u.filialen - 1} von 6 Episoden abgeschlossen.`}</p>
     <div class="stats">
       <div class="stat"><b>${String(u.punkte).replace('.', ',')}</b><span>von ${u.max} Punkten</span></div>
       <div class="stat"><b>${String(u.values.sterne).replace('.', ',')} ★</b><span>Reputation</span></div>

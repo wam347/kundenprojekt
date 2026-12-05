@@ -34,7 +34,7 @@ function renderLogin() {
 }
 
 function header() {
-  return `<div class="hdr"><div class="grow"><h1 style="margin:0">🍕 Kundenprojekt · Lehrkräfte</h1><div class="mute">Angemeldet: ${esc(me.name)}${me.admin ? ' (Administrator)' : ''}</div></div>
+  return `<div class="hdr"><div class="grow"><h1 style="margin:0">🍕 Projekt Mario · Lehrkräfte</h1><div class="mute">Angemeldet: ${esc(me.name)}${me.admin ? ' (Administrator)' : ''}</div></div>
     <button class="btn small ${st.view === 'teachers' ? 'ghost' : 'alt'}" id="nvC">Klassen</button><button class="btn small ${st.view === 'teachers' ? 'alt' : 'ghost'}" id="nvT">Lehrkräfte</button>
     <button class="btn small ghost" id="pw">Passwort ändern</button><button class="btn small ghost" id="lo">Abmelden</button></div>
     ${me.defaultPw ? '<div class="warn">Achtung: Das Administrator-Konto nutzt noch das Standardpasswort. Bitte gleich ändern oder ADMIN_PASSWORD im Stack setzen!</div>' : ''}`;
