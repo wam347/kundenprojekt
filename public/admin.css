@@ -20,3 +20,4 @@ body.admin #app { max-width: 1200px; }
 .pill { display: inline-block; padding: 2px 8px; font-weight: 900; border: 2px solid #0d0f22; }
 .legend span { display: inline-block; padding: 2px 8px; margin-right: 4px; font-size: 12px; }
 table.rank td .btn { margin: 1px; }
+.tpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 14px; margin: 4px 0 10px; }

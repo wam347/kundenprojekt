@@ -26,15 +26,23 @@ if (fs.existsSync(DB_FILE)) {
   try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); }
   catch (e) { console.error('db.json defekt, Sicherung angelegt', e); fs.copyFileSync(DB_FILE, DB_FILE + '.broken-' + Date.now()); }
 }
-let saveTimer = null;
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const tmp = DB_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db));
-    fs.renameSync(tmp, DB_FILE);
-  }, 150);
+let saveTimer = null, dirtySince = 0;
+function flush() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!dirtySince) return;
+  dirtySince = 0;
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.renameSync(tmp, DB_FILE);
 }
+// gebündelt speichern, aber spätestens nach 1 s – auch wenn ständig Anfragen kommen
+function save() {
+  if (!dirtySince) dirtySince = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, Date.now() - dirtySince > 1000 ? 0 : 150);
+}
+// beim Stoppen des Containers (Portainer-Neubau) nichts verlieren
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { try { flush(); } finally { process.exit(0); } });
 
 const id = () => crypto.randomBytes(8).toString('hex');
 const code = (n = 6) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < n; i++) s += a[crypto.randomInt(a.length)]; return s; };
@@ -487,7 +495,9 @@ async function teacherApi(req, res, p, m) {
   const me = s && db.teachers.find(t => t.id === s.teacherId);
   if (!me) return send(res, 401, { error: 'Bitte als Lehrkraft anmelden.' });
   const visible = c => me.admin || c.ownerId === me.id || (c.teacherIds || []).includes(me.id);
-  const canManage = c => me.admin || c.ownerId === me.id;
+  const canManage = c => visible(c);                    // alle zugeordneten Lehrkräfte sind gleichberechtigt
+  const canDelete = c => me.admin || c.ownerId === me.id; // Löschen nur durch anlegende Lehrkraft oder Admin
+  const cleanTids = (list, ownerId) => [...new Set((Array.isArray(list) ? list : []).filter(tid => tid !== ownerId && db.teachers.some(t => t.id === tid)))];
 
   if (p === '/t/me') return send(res, 200, { id: me.id, name: me.name, login: me.login, admin: !!me.admin, defaultPw: me.login === 'admin' && checkPw(ADMIN_PASSWORD, me) && ADMIN_PASSWORD === 'bitte-aendern' });
   if (p === '/t/password' && m === 'POST') {
@@ -499,7 +509,8 @@ async function teacherApi(req, res, p, m) {
   }
   if (p === '/t/katalog' && m === 'GET') return send(res, 200, MB.status());
   if (p === '/t/katalog/refresh' && m === 'POST') { await MB.refresh(); return send(res, 200, MB.status()); }
-  if (p === '/t/teachers' && m === 'GET') return send(res, 200, db.teachers.map(t => ({ id: t.id, name: t.name, login: me.admin ? t.login : undefined, admin: !!t.admin, classes: db.classes.filter(c => c.ownerId === t.id).length })));
+  if (p === '/t/teachers' && m === 'GET') return send(res, 200, db.teachers.map(t => ({ id: t.id, name: t.name, login: me.admin ? t.login : undefined, admin: !!t.admin, classes: db.classes.filter(c => c.ownerId === t.id || (c.teacherIds || []).includes(t.id)).length,
+    classNames: db.classes.filter(c => c.ownerId === t.id || (c.teacherIds || []).includes(t.id)).filter(visible).map(c => c.name + ' ' + c.year) })));
   if (p === '/t/teachers' && m === 'POST') {
     if (!me.admin) return send(res, 403, { error: 'Nur Administratoren legen Lehrkräfte an.' });
     const b = await readBody(req);
@@ -531,8 +542,8 @@ async function teacherApi(req, res, p, m) {
     const b = await readBody(req);
     const name = String(b.name || '').trim(), year = String(b.year || '').trim();
     if (!name || !/^\d{4}\/\d{4}$/.test(year)) return send(res, 400, { error: 'Klassenname und Schuljahr (z. B. 2026/2027) angeben.' });
-    if (db.classes.some(c => norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es in dem Schuljahr schon. Lass dich von der anlegenden Lehrkraft als Berechtigte eintragen.' });
-    const c = { id: id(), name, year, code: code(), ownerId: me.id, teacherIds: [] }; db.classes.push(c); save();
+    if (db.classes.some(c => norm(c.name) === norm(name) && c.year === year)) return send(res, 400, { error: 'Diese Klasse gibt es in dem Schuljahr schon. Lass dich von einer zugeordneten Lehrkraft eintragen.' });
+    const c = { id: id(), name, year, code: code(), ownerId: me.id, teacherIds: cleanTids(b.teacherIds, me.id) }; db.classes.push(c); save();
     return send(res, 200, classInfo(c));
   }
 
@@ -544,9 +555,10 @@ async function teacherApi(req, res, p, m) {
 
   if (!sub && m === 'GET') return send(res, 200, classReport(cls));
   if (sub === 'teachers' && m === 'POST') {
-    if (!canManage(cls)) return send(res, 403, { error: 'Nur die anlegende Lehrkraft kann Berechtigte ändern.' });
     const b = await readBody(req);
-    cls.teacherIds = [...new Set((b.teacherIds || []).filter(tid => tid !== cls.ownerId && db.teachers.some(t => t.id === tid)))]; save();
+    cls.teacherIds = cleanTids(b.teacherIds, cls.ownerId);
+    if (!me.admin && cls.ownerId !== me.id && !cls.teacherIds.includes(me.id)) cls.teacherIds.push(me.id); // sich nicht versehentlich selbst aussperren
+    save();
     return send(res, 200, classInfo(cls));
   }
   if (sub === 'rename' && m === 'POST') {
@@ -564,7 +576,7 @@ async function teacherApi(req, res, p, m) {
   }
   if (sub === 'newcode' && m === 'POST') { cls.code = code(); save(); return send(res, 200, classInfo(cls)); }
   if (sub === 'delete' && m === 'POST') {
-    if (!canManage(cls)) return send(res, 403, { error: 'Keine Berechtigung.' });
+    if (!canDelete(cls)) return send(res, 403, { error: 'Keine Berechtigung.' });
     const tIds = db.teams.filter(t => t.classId === cls.id).map(t => t.id);
     db.submissions = db.submissions.filter(s => s.classId !== cls.id);
     db.teams = db.teams.filter(t => t.classId !== cls.id);

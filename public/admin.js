@@ -53,22 +53,34 @@ function modal(html, onOk) {
   if ($('#ok')) $('#ok').onclick = onOk;
 }
 const closeModal = () => { $('#modal').innerHTML = ''; };
+// Auswahl der zugeordneten Lehrkräfte (anlegende Lehrkraft ist immer dabei)
+const teacherPicker = (all, ownerId, selected) => `<div class="tpick">${all.map(t => t.id === ownerId
+  ? `<label class="check"><input type="checkbox" checked disabled><span>${esc(t.name)} <span class="mute">(angelegt)</span></span></label>`
+  : `<label class="check"><input type="checkbox" data-tid="${t.id}" ${selected.includes(t.id) ? 'checked' : ''}><span>${esc(t.name)}${t.id === me.id ? ' <span class="mute">(du)</span>' : ''}</span></label>`).join('')}</div>`;
+const pickedTids = root => [...root.querySelectorAll('[data-tid]:checked')].map(x => x.dataset.tid);
+const teacherLine = c => `Lehrkräfte: <b>${esc([c.owner, ...c.teachers].join(', '))}</b>`;
 
 // ---------- Klassen ----------
 async function renderClasses() {
-  const list = await api('/classes');
+  const [list, all] = await Promise.all([api('/classes'), api('/teachers')]);
   const now = new Date(); const y = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
   app.innerHTML = header() + `
     <div class="box"><h2>Neue Klasse anlegen</h2><div class="row"><div class="grow"><label>Bezeichnung</label><input id="cn" placeholder="z. B. FISI11a"></div><div class="grow"><label>Schuljahr</label><input id="cy" value="${y}/${y + 1}"></div></div>
-    <div id="m"></div><button class="btn" id="ad">Anlegen</button><p class="mute">Gibt es die Klasse im Schuljahr schon, lass dich von der anlegenden Lehrkraft als berechtigte Lehrkraft eintragen.</p></div>
+    ${all.length > 1 ? `<label>Weitere Lehrkräfte dieser Klasse</label><div id="newT">${teacherPicker(all, me.id, [])}</div>` : ''}
+    <div id="m"></div><button class="btn" id="ad">Anlegen</button><p class="mute">Alle zugeordneten Lehrkräfte sind gleichberechtigt: Auswertung, Freigabe, Schüler und Firmen. Gibt es die Klasse im Schuljahr schon, lass dich von einer der Lehrkräfte dazunehmen.</p></div>
     <div class="box" id="kat"><span class="mute">Katalog wird geprüft …</span></div>
     <h2>Meine Klassen</h2>
     ${list.length ? list.map(c => `<div class="box"><div class="row"><div class="grow"><h2>${esc(c.name)} <span class="mute">${esc(c.year)}</span></h2>
       <div>Klassencode: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></div>
-      <div class="mute">${c.users} Schüler · ${c.teams} Firmen · Freigabe: ${c.release.eps.length ? 'Ep. ' + c.episodes.filter(e => c.release.eps.includes(e.id)).map(e => e.nr).join(', ') + (c.release.seq ? ' (nacheinander)' : ' (beliebig)') : 'keine'} · angelegt von ${esc(c.owner)}${c.teachers.length ? ' · berechtigt: ' + esc(c.teachers.join(', ')) : ''}</div></div>
-      <button class="btn alt" data-c="${c.id}">Auswertung öffnen</button></div></div>`).join('') : '<p class="mute">Noch keine Klassen.</p>'}`;
+      <div class="mute">${c.users} Schüler · ${c.teams} Firmen · Freigabe: ${c.release.eps.length ? 'Ep. ' + c.episodes.filter(e => c.release.eps.includes(e.id)).map(e => e.nr).join(', ') + (c.release.seq ? ' (nacheinander)' : ' (beliebig)') : 'keine'} </div><div>${teacherLine(c)}</div></div>
+      <button class="btn small ghost" data-ct="${c.id}">👥 Lehrkräfte</button><button class="btn alt" data-c="${c.id}">Auswertung öffnen</button></div></div>`).join('') : '<p class="mute">Noch keine Klassen.</p>'}`;
   bindHeader();
-  $('#ad').onclick = async () => { try { await api('/classes', { name: $('#cn').value, year: $('#cy').value }); render(); } catch (e) { err($('#m'), e); } };
+  $('#ad').onclick = async () => { try { await api('/classes', { name: $('#cn').value, year: $('#cy').value, teacherIds: $('#newT') ? pickedTids($('#newT')) : [] }); render(); } catch (e) { err($('#m'), e); } };
+  app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => {
+    const c = list.find(x => x.id === b.dataset.ct);
+    modal(`<h2>Lehrkräfte – ${esc(c.name)}</h2><p class="mute">Alle angehakten Lehrkräfte sehen die Klasse und können sie gleichberechtigt betreuen.</p>${teacherPicker(all, c.ownerId, c.teacherIds)}<div id="mm"></div><button class="btn" id="ok">Speichern</button> <button class="btn ghost" id="cx">Abbrechen</button>`,
+      async () => { try { await api(`/class/${c.id}/teachers`, { teacherIds: pickedTids($('#modal')) }); closeModal(); render(); } catch (e) { err($('#mm'), e); } });
+  });
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go('class', { classId: b.dataset.c, tab: 'matrix' }));
   const showKat = k => { $('#kat').innerHTML = `<div class="row"><div class="grow"><b>Gerätekatalog und Preise</b> <span class="mute">(gepflegt in Mainboard 3D → Lehrer-Ansicht → Konfigurator → Katalog)</span><br>
     Quelle: <b>${esc(k.source)}</b> · Stand ${esc(k.version || '?')}${k.at ? ' · geladen ' + new Date(k.at).toLocaleString('de-DE') : ''}${k.error ? `<br><span style="color:var(--orange)">Letzter Abruf fehlgeschlagen: ${esc(k.error)} – es gilt die zuletzt geladene Kopie.</span>` : ''}<br><span class="mute">${esc(k.url)}</span></div>
@@ -83,8 +95,8 @@ async function renderTeachers() {
   app.innerHTML = header() + (me.admin ? `
     <div class="box"><h2>Neue Lehrkraft</h2><div class="row"><div class="grow"><label>Name (wie er angezeigt wird)</label><input id="tn" placeholder="z. B. Hr. Müller"></div><div class="grow"><label>Benutzername</label><input id="tl" autocapitalize="off"></div><div class="grow"><label>Startpasswort (ab 6 Zeichen)</label><input id="tp"></div></div>
     <label class="check"><input type="checkbox" id="ta"><span>Administrator (darf Lehrkräfte verwalten und sieht alle Klassen)</span></label><div id="m"></div><button class="btn" id="ad">Anlegen</button></div>` : '<p class="mute">Neue Lehrkräfte legt ein Administrator an.</p>') + `
-    <div class="box"><h2>Lehrkräfte</h2><table class="rank"><tr><th>Name</th>${me.admin ? '<th>Benutzername</th>' : ''}<th>Rolle</th><th class="n">Klassen</th>${me.admin ? '<th></th>' : ''}</tr>
-    ${list.map(t => `<tr><td>${esc(t.name)}</td>${me.admin ? `<td>${esc(t.login)}</td>` : ''}<td>${t.admin ? 'Administrator' : 'Lehrkraft'}</td><td class="n">${t.classes}</td>
+    <div class="box"><h2>Lehrkräfte</h2><table class="rank"><tr><th>Name</th>${me.admin ? '<th>Benutzername</th>' : ''}<th>Rolle</th><th>Klassen</th>${me.admin ? '<th></th>' : ''}</tr>
+    ${list.map(t => `<tr><td>${esc(t.name)}</td>${me.admin ? `<td>${esc(t.login)}</td>` : ''}<td>${t.admin ? 'Administrator' : 'Lehrkraft'}</td><td>${t.classNames && t.classNames.length ? esc(t.classNames.join(', ')) : `<span class="mute">${t.classes || '–'}</span>`}</td>
       ${me.admin ? `<td>${t.id === me.id ? '<span class="mute">das bist du</span>' : `<button class="btn small ghost" data-pw="${t.id}">Passwort</button><button class="btn small ghost" data-ad="${t.id}">${t.admin ? 'Admin entziehen' : 'zum Admin'}</button><button class="btn small red" data-del="${t.id}">Löschen</button>`}</td>` : ''}</tr>`).join('')}</table></div>`;
   bindHeader();
   if (!me.admin) return;
@@ -97,7 +109,7 @@ async function renderTeachers() {
 // ---------- Klasse: Auswertung ----------
 async function renderClass() {
   const d = await api('/class/' + st.classId);
-  const c = d.class; const canManage = me.admin || c.ownerId === me.id;
+  const c = d.class; const canManage = true, canDelete = me.admin || c.ownerId === me.id;
   const tabs = [['matrix', 'Punkte-Übersicht'], ['stats', 'Aufgaben-Analyse'], ['teams', 'Firmen'], ['students', 'Schüler'], ['ranking', 'Rangliste'], ['settings', 'Einstellungen']];
   let body = '';
   if (st.tab === 'matrix') {
@@ -142,11 +154,10 @@ async function renderClass() {
       <label class="check" style="margin-top:8px"><input type="checkbox" id="relSeq" ${rel.seq ? 'checked' : ''}><span><b>Reihenfolge einhalten</b> – eine Episode öffnet sich erst, wenn die vorherige abgeschlossen ist</span></label>
       <div class="row"><button class="btn" id="svRel">Speichern</button><button class="btn small ghost" id="relAllSeq">Alle frei – nacheinander</button><button class="btn small ghost" id="relAllFree">Alle frei – ohne Reihenfolge</button><button class="btn small ghost" id="relNone">Alle sperren</button></div></div>
       <div class="box"><h2>Klassencode</h2><p>Aktuell: <b style="font-size:20px;color:var(--yellow)">${esc(c.code)}</b></p><button class="btn ghost" id="nc">Neuen Code erzeugen</button><p class="mute">Der alte Code funktioniert danach nicht mehr für neue Registrierungen. Bestehende Konten bleiben.</p></div>
-      <div class="box"><h2>Berechtigte Lehrkräfte</h2><p class="mute">Angelegt von ${esc(c.owner)}. Berechtigte sehen die Auswertung und können Schüler und Firmen verwalten.</p>
-      ${all.filter(t => t.id !== c.ownerId).map(t => `<label class="check"><input type="checkbox" data-tid="${t.id}" ${c.teacherIds.includes(t.id) ? 'checked' : ''} ${canManage ? '' : 'disabled'}><span>${esc(t.name)}</span></label>`).join('') || '<p class="mute">Keine weiteren Lehrkräfte angelegt.</p>'}
-      ${canManage ? '<button class="btn" id="svT">Speichern</button>' : ''}</div>
-      ${canManage ? `<div class="box"><h2>Klasse umbenennen</h2><div class="row"><div class="grow"><input id="rn" value="${esc(c.name)}"></div><div class="grow"><input id="ry" value="${esc(c.year)}"></div></div><button class="btn ghost" id="svR">Speichern</button></div>
-      <div class="box"><h2>Klasse löschen</h2><p class="mute">Löscht alle Schüler, Firmen und Abgaben dieser Klasse endgültig. Vorher am besten die CSV-Dateien sichern.</p><button class="btn red" id="dl">Klasse endgültig löschen</button></div>` : ''}`;
+      <div class="box" id="tbox"><h2>Lehrkräfte der Klasse</h2><p class="mute">Alle angehakten Lehrkräfte sind gleichberechtigt: Auswertung, Freigabe, Freitexte bewerten, Schüler und Firmen verwalten. Löschen kann die Klasse nur ${esc(c.owner)} (angelegt) oder ein Administrator.</p>
+      ${all.length > 1 ? teacherPicker(all, c.ownerId, c.teacherIds) + '<button class="btn" id="svT">Speichern</button>' : '<p class="mute">Es gibt noch keine weiteren Lehrkräfte. Ein Administrator legt sie unter „Lehrkräfte“ an.</p>'}</div>
+      ${canManage ? `<div class="box"><h2>Klasse umbenennen</h2><div class="row"><div class="grow"><input id="rn" value="${esc(c.name)}"></div><div class="grow"><input id="ry" value="${esc(c.year)}"></div></div><button class="btn ghost" id="svR">Speichern</button></div>` : ''}
+      ${canDelete ? `<div class="box"><h2>Klasse löschen</h2><p class="mute">Löscht alle Schüler, Firmen und Abgaben dieser Klasse endgültig. Vorher am besten die CSV-Dateien sichern.</p><button class="btn red" id="dl">Klasse endgültig löschen</button></div>` : ''}`;
   }
   app.innerHTML = header() + `<p><button class="btn small ghost" id="bk">◀ Klassen</button></p>
     <div class="row"><div class="grow"><h1 style="margin:0">${esc(c.name)} <span class="mute">${esc(c.year)}</span></h1><div class="mute">Klassencode <b>${esc(c.code)}</b> · ${c.users} Schüler · ${c.teams} Firmen</div></div>
@@ -167,7 +178,7 @@ async function renderClass() {
   if ($('#relAllFree')) $('#relAllFree').onclick = () => saveRel(c.episodes.map(e => e.id), false);
   if ($('#relNone')) $('#relNone').onclick = () => saveRel([], true);
   if ($('#nc')) $('#nc').onclick = () => act(async () => { if (confirm('Neuen Klassencode erzeugen?')) { await api(`${P}/newcode`, {}); render(); } });
-  if ($('#svT')) $('#svT').onclick = () => act(async () => { await api(`${P}/teachers`, { teacherIds: [...app.querySelectorAll('[data-tid]:checked')].map(x => x.dataset.tid) }); render(); alert('Gespeichert.'); });
+  if ($('#svT')) $('#svT').onclick = () => act(async () => { await api(`${P}/teachers`, { teacherIds: pickedTids($('#tbox')) }); render(); alert('Gespeichert.'); });
   if ($('#svR')) $('#svR').onclick = () => act(async () => { await api(`${P}/rename`, { name: $('#rn').value, year: $('#ry').value }); render(); });
   if ($('#dl')) $('#dl').onclick = () => act(async () => { if (prompt(`Zum Löschen den Klassennamen „${c.name}“ eintippen:`) === c.name) { await api(`${P}/delete`, {}); go('classes'); } });
 }
